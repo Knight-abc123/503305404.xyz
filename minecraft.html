@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>503305404.xyz - Minecraft</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/main.css">
+</head>
+<body>
+  
+    <header class="navbar">
+      <a href="/" class="nav-logo">
+        <img src="/images/logo.png" alt="Logo" decoding="async">
+        <span>503305404.xyz</span>
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links">
+        <a href="/" class="">Home</a>
+        <a href="/gallery" class="">Gallery</a>
+        <a href="/support" class="">Support</a>
+        <a href="/minecraft" class="active">Minecraft</a>
+      </nav>
+    </header>
+    
+  
+  <section class="hero compact" style="background-image: url('/images/minecraft_banner.png');">
+    <div class="hero-content">
+      <h1>MINECRAFT SERVER</h1>
+    </div>
+    
+<button class="scroll-indicator" aria-label="Scroll to content">
+  <svg viewBox="0 0 24 24"><path d="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z"/></svg>
+</button>
+
+  </section>
+
+  <main class="container" style="max-width: 720px;">
+    <div class="copy-box">
+      <span id="ip1" class="copy-text">mc.503305404.xyz</span>
+      <button class="copy-btn" onclick="copyIp('ip1', this)">Copy IP</button>
+    </div>
+
+    <div class="copy-box">
+      <span id="ip2" class="copy-text">molecule-vel.tun.ply.gg</span>
+      <button class="copy-btn" onclick="copyIp('ip2', this)">Copy Alternative IP</button>
+    </div>
+
+    <div class="status-card">
+      <h3 style="margin-bottom: 8px;">Server Status</h3>
+      <div id="status-indicator" style="font-weight:bold; margin-bottom: 6px;">Checking...</div>
+      <div id="player-count" style="color: #bbb; font-size: 0.9rem;">Players: --</div>
+      <div id="server-motd" style="color: #888; font-size: 0.85rem; margin-top: 8px;"></div>
+    </div>
+
+    <p style="text-align: center; margin-bottom: 30px; color: #bbb;">Java only, crossplay coming soon!<br>Cracked accounts are supported!</p>
+
+    <div class="info-card">
+      <h3>HOW TO LOG ON (1st time):</h3>
+      <p>Type <code>/register &lt;your password&gt; &lt;confirm your password&gt;</code> in chat to register a new profile.</p>
+    </div>
+
+    <div class="info-card">
+      <h3>HOW TO LOG ON ANYTIME:</h3>
+      <p>Type <code>/login &lt;your password&gt;</code> in chat to log in to your profile.</p>
+    </div>
+
+    <div class="info-card">
+      <h3>WHY THE REGISTRATION:</h3>
+      <p>Cracked servers let you join through cracked Minecraft launchers.</p>
+      <p>Cracked Minecraft launchers can allow someone to log on just by typing any player's username.</p>
+      <p>Registration prevents any bad actor from logging onto a player's account without their permission.</p>
+    </div>
+  </main>
+
+  <script>
+    function copyIp(elementId, btn) {
+      const text = document.getElementById(elementId).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const oldText = btn.innerText;
+        btn.innerText = "Copied!";
+        setTimeout(() => btn.innerText = oldText, 2000);
+      });
+    }
+
+    fetch("https://api.mcsrvstat.us/3/molecule-vel.tun.ply.gg")
+      .then(res => res.json())
+      .then(data => {
+        const statusEl = document.getElementById("status-indicator");
+        const playersEl = document.getElementById("player-count");
+        const motdEl = document.getElementById("server-motd");
+        if (data.online) {
+          statusEl.innerHTML = "🟢 <span style='color: #4cd137;'>ONLINE</span>";
+          playersEl.innerText = `Players: ${data.players.online} / ${data.players.max}`;
+          motdEl.innerText = data.motd && data.motd.clean ? data.motd.clean.join(" ") : "";
+        } else {
+          statusEl.innerHTML = "🔴 <span style='color: #e84118;'>OFFLINE</span>";
+          playersEl.innerText = "Players: 0";
+        }
+      })
+      .catch(() => {
+        document.getElementById("status-indicator").innerHTML = "⚪ <span style='color: #888;'>Unavailable</span>";
+      });
+  </script>
+
+  
+<script>
+  const toggleBtn = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  if (toggleBtn && navLinks) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBtn.classList.toggle('open');
+      navLinks.classList.toggle('show');
+    });
+    document.addEventListener('click', (e) => {
+      if (navLinks.classList.contains('show') && !navLinks.contains(e.target)) {
+        toggleBtn.classList.remove('open');
+        navLinks.classList.remove('show');
+      }
+    });
+  }
+
+  const scrollBtn = document.querySelector('.scroll-indicator');
+  if (scrollBtn) {
+    scrollBtn.addEventListener('click', () => {
+      const hero = document.querySelector('.hero');
+      if (!hero) return;
+      const targetY = hero.offsetTop + hero.offsetHeight;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+</script>
+
+</body>
+</html>

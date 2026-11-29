@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>503305404.xyz - Gallery</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/main.css">
+</head>
+<body>
+  
+    <header class="navbar">
+      <a href="/" class="nav-logo">
+        <img src="/images/logo.png" alt="Logo" decoding="async">
+        <span>503305404.xyz</span>
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links">
+        <a href="/" class="">Home</a>
+        <a href="/gallery" class="active">Gallery</a>
+        <a href="/support" class="">Support</a>
+        <a href="/minecraft" class="">Minecraft</a>
+      </nav>
+    </header>
+    
+  
+  <section class="hero compact" style="background-image: url('/images/gallery_banner.png');">
+    <div class="hero-content">
+      <h1>@ArtAtKnight</h1>
+    </div>
+    
+<button class="scroll-indicator" aria-label="Scroll to content">
+  <svg viewBox="0 0 24 24"><path d="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z"/></svg>
+</button>
+
+  </section>
+
+  <main class="container">
+    <div class="gallery-grid">
+      <div class="gallery-card"><img src="/images/eons.png" alt="EONS" loading="lazy" decoding="async"><h3>EONS</h3><span>/Holiness</span></div>
+      <div class="gallery-card"><img src="/images/conflict.png" alt="CONFLICT" loading="lazy" decoding="async"><h3>CONFLICT</h3><span>/Degeneration</span></div>
+      <div class="gallery-card"><img src="/images/warped.png" alt="WARPED" loading="lazy" decoding="async"><h3>WARPED</h3><span>/Degeneration</span></div>
+      <div class="gallery-card"><img src="/images/rose.png" alt="ROSE" loading="lazy" decoding="async"><h3>ROSE</h3><span>/Prosperity</span></div>
+      <div class="gallery-card"><img src="/images/favor_ii.png" alt="FAVOR-II" loading="lazy" decoding="async"><h3>FAVOR-II</h3><span>/Harmony</span></div>
+      <div class="gallery-card"><img src="/images/reverse.png" alt="REVERSE" loading="lazy" decoding="async"><h3>REVERSE</h3><span>/Continuity</span></div>
+    </div>
+
+    <div class="section-item">
+      <img src="/images/squares.png" alt="SQUARES" loading="lazy" decoding="async">
+      <div class="section-text">
+        <h2>SQUARES</h2>
+        <p style="color:#888;">/To-Advance</p>
+        <p>This is where it all started. A bunch of monochromatic squares randomly drawn on an MS Paint canvas at 2:36 AM. This was the beginning.</p>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <a class="btn" href="https://mastodon.art/@artatknight" target="_blank" rel="noopener">MASTODON.ART</a>
+      <a class="btn" href="mailto:knight.eg@tuta.io">Contact</a>
+    </div>
+  </main>
+
+  
+<script>
+  const toggleBtn = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  if (toggleBtn && navLinks) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBtn.classList.toggle('open');
+      navLinks.classList.toggle('show');
+    });
+    document.addEventListener('click', (e) => {
+      if (navLinks.classList.contains('show') && !navLinks.contains(e.target)) {
+        toggleBtn.classList.remove('open');
+        navLinks.classList.remove('show');
+      }
+    });
+  }
+
+  const scrollBtn = document.querySelector('.scroll-indicator');
+  if (scrollBtn) {
+    scrollBtn.addEventListener('click', () => {
+      const hero = document.querySelector('.hero');
+      if (!hero) return;
+      const targetY = hero.offsetTop + hero.offsetHeight;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+</script>
+
+</body>
+</html>

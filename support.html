@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>503305404.xyz - Support</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/main.css">
+</head>
+<body>
+  
+    <header class="navbar">
+      <a href="/" class="nav-logo">
+        <img src="/images/logo.png" alt="Logo" decoding="async">
+        <span>503305404.xyz</span>
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links">
+        <a href="/" class="">Home</a>
+        <a href="/gallery" class="">Gallery</a>
+        <a href="/support" class="active">Support</a>
+        <a href="/minecraft" class="">Minecraft</a>
+      </nav>
+    </header>
+    
+  
+  <section class="hero compact" style="background-image: url('/images/support_banner.png');">
+    <div class="hero-content">
+      <h1>Support Services</h1>
+    </div>
+    
+<button class="scroll-indicator" aria-label="Scroll to content">
+  <svg viewBox="0 0 24 24"><path d="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z"/></svg>
+</button>
+
+  </section>
+
+  <main class="container">
+    <div class="gallery-grid">
+      <div class="gallery-card">
+        <img src="/images/support_mobile.png" alt="Mobile Services" style="object-position: center 38%;" loading="lazy" decoding="async">
+        <div style="padding: 15px;">
+          <a class="btn" style="display:block;" href="https://cryptpad.fr/form/#/2/form/view/R1horsh4XQZXJ0gkRh9gCC5xyMF1v8hq4T8V9N+Jy6A/" target="_blank" rel="noopener">Mobile services</a>
+        </div>
+      </div>
+      <div class="gallery-card">
+        <img src="/images/support_desktop.png" alt="Desktop Services" loading="lazy" decoding="async">
+        <div style="padding: 15px;">
+          <a class="btn" style="display:block;" href="https://cryptpad.fr/form/#/2/form/view/+tp8MPi4aHaGpSVOqZcnk8g2XCR95qQUP4ZNh0T5EOM/" target="_blank" rel="noopener">Desktop services</a>
+        </div>
+      </div>
+      <div class="gallery-card">
+        <img src="/images/support_console.png" alt="Console Services" style="object-position: center top;" loading="lazy" decoding="async">
+        <div style="padding: 15px;">
+          <a class="btn" style="display:block;" href="https://cryptpad.fr/form/#/2/form/view/CiWEwJHTbD009aB19SPs7VHVDk2h43ZZmQTFl4DFix0/" target="_blank" rel="noopener">Console services</a>
+        </div>
+      </div>
+      <div class="gallery-card">
+        <img src="/images/support_other.png" alt="Other Device Services" style="object-position: center bottom;" loading="lazy" decoding="async">
+        <div style="padding: 15px;">
+          <a class="btn" style="display:block;" href="https://cryptpad.fr/form/#/2/form/view/8MdU5K4tyMSjKv7EhOUzJz1NKnfkZTtT9ia-eerqU8I/" target="_blank" rel="noopener">Other device services</a>
+        </div>
+      </div>
+    </div>
+
+    <p style="text-align: center; color: #888; font-style: italic; margin-top: 20px;">[Fees concluded after form submission]</p>
+  </main>
+
+  
+<script>
+  const toggleBtn = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  if (toggleBtn && navLinks) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBtn.classList.toggle('open');
+      navLinks.classList.toggle('show');
+    });
+    document.addEventListener('click', (e) => {
+      if (navLinks.classList.contains('show') && !navLinks.contains(e.target)) {
+        toggleBtn.classList.remove('open');
+        navLinks.classList.remove('show');
+      }
+    });
+  }
+
+  const scrollBtn = document.querySelector('.scroll-indicator');
+  if (scrollBtn) {
+    scrollBtn.addEventListener('click', () => {
+      const hero = document.querySelector('.hero');
+      if (!hero) return;
+      const targetY = hero.offsetTop + hero.offsetHeight;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>503305404.xyz</title>
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="/main.css">
+</head>
+<body>
+  
+    <header class="navbar">
+      <a href="/" class="nav-logo">
+        <img src="/images/logo.png" alt="Logo" decoding="async">
+        <span>503305404.xyz</span>
+      </a>
+      <button class="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="nav-links">
+        <a href="/" class="active">Home</a>
+        <a href="/gallery" class="">Gallery</a>
+        <a href="/support" class="">Support</a>
+        <a href="/minecraft" class="">Minecraft</a>
+      </nav>
+    </header>
+    
+  
+  <section class="hero" style="background-image: url('/images/home_banner.png');">
+    <div class="hero-content">
+      <h1>KNIGHT <span class="eques-sub">EQUES</span></h1>
+    </div>
+    
+<button class="scroll-indicator" aria-label="Scroll to content">
+  <svg viewBox="0 0 24 24"><path d="M7.41 7.84L12 12.42l4.59-4.58L18 9.25l-6 6-6-6z"/></svg>
+</button>
+
+  </section>
+
+  <main class="container">
+    <div class="section-item">
+      <img src="/images/open_source.png" alt="Open Source" loading="lazy" decoding="async">
+      <div class="section-text">
+        <h2>A Believer in Open Source</h2>
+        <p>I believe that any open source program is a contribution to society that is so great due to how it aids people who are in need of these services while in compromised situations.</p>
+        <p>That is why, my support services are mostly done through these open source alternatives rather than proprietary slop or AI generated tools.</p>
+      </div>
+    </div>
+
+    <div class="section-item reverse">
+      <img src="/images/program_art.png" alt="Program is Art" loading="lazy" decoding="async">
+      <div class="section-text">
+        <h2>Program is Art</h2>
+        <p>People tend to forget that writing code is in of itself a form of creativity; ergo, art. Any form of expression whether through code, song, paint or dance is art.</p>
+        <p>Sustain the ideology that code is not something that we're supposed to give up to AI, along with anything else that requires human creativity, which AI can merely only replicate.</p>
+      </div>
+    </div>
+
+    <div class="section-item">
+      <img src="/images/art_at_knight.png" alt="@ArtAtKnight" loading="lazy" decoding="async">
+      <div class="section-text">
+        <h2>@ArtAtKnight</h2>
+        <p>A project I am constantly working on, hosted on the fediverse @mastodon.art. It is my proudest achievement, filled with the art I've been making for years; expressing all of my stories and feelings.</p>
+        <p>This is my haven and I'd like you to enjoy it with me.</p>
+      </div>
+    </div>
+
+    <div class="section-item reverse">
+      <img src="/images/youtube_soon.png" alt="@eques-eg" loading="lazy" decoding="async">
+      <div class="section-text">
+        <h2>@eques-eg</h2>
+        <p>Coming soon on www.YouTube.com</p>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <a class="btn" href="mailto:knight.eg@tuta.io">Tutamail</a>
+      <a class="btn" href="mailto:eques.eg@gmail.com">Gmail</a>
+      <a class="btn" href="https://t.me/EQUES01" target="_blank" rel="noopener">Telegram</a>
+      <a class="btn" href="https://mastodon.social/@eques" target="_blank" rel="noopener">Mastodon.social</a>
+      <a class="btn" href="https://github.com/Knight-abc123" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </main>
+
+  
+<script>
+  const toggleBtn = document.querySelector('.nav-toggle');
+  const navLinks = document.querySelector('.nav-links');
+  if (toggleBtn && navLinks) {
+    toggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleBtn.classList.toggle('open');
+      navLinks.classList.toggle('show');
+    });
+    document.addEventListener('click', (e) => {
+      if (navLinks.classList.contains('show') && !navLinks.contains(e.target)) {
+        toggleBtn.classList.remove('open');
+        navLinks.classList.remove('show');
+      }
+    });
+  }
+
+  const scrollBtn = document.querySelector('.scroll-indicator');
+  if (scrollBtn) {
+    scrollBtn.addEventListener('click', () => {
+      const hero = document.querySelector('.hero');
+      if (!hero) return;
+      const targetY = hero.offsetTop + hero.offsetHeight;
+      window.scrollTo({ top: targetY, behavior: 'smooth' });
+    });
+  }
+</script>
+
+</body>
+</html>
