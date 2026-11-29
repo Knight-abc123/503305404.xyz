@@ -6,4 +6,8 @@ It was fun making it.
 Content:
 Mini art gallery |
 Tech support page |
-Minecraft server status page
+Minecraft server status page 
+
+Public instances:
+mc.503305404.xyz |
+search.503305404.xyz 
