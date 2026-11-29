@@ -4,6 +4,6 @@ This is a draft website until I am able to purchase a proper domain.
 It was fun making it.
 
 Content:
-Mini art gallery
-Tech support page
+Mini art gallery |
+Tech support page |
 Minecraft server status page
