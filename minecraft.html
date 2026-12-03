@@ -86,7 +86,8 @@
       });
     }
 
-    fetch("https://api.mcsrvstat.us/3/molecule-vel.tun.ply.gg")
+    // Switched to mcstatus.io API for better tunnel compatibility
+    fetch("https://api.mcstatus.io/v2/status/java/molecule-vel.tun.ply.gg")
       .then(res => res.json())
       .then(data => {
         const statusEl = document.getElementById("status-indicator");
@@ -95,7 +96,7 @@
         if (data.online) {
           statusEl.innerHTML = "🟢 <span style='color: #4cd137;'>ONLINE</span>";
           playersEl.innerText = `Players: ${data.players.online} / ${data.players.max}`;
-          motdEl.innerText = data.motd && data.motd.clean ? data.motd.clean.join(" ") : "";
+          motdEl.innerText = data.motd && data.motd.clean ? data.motd.clean : "";
         } else {
           statusEl.innerHTML = "🔴 <span style='color: #e84118;'>OFFLINE</span>";
           playersEl.innerText = "Players: 0";
