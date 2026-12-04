@@ -1307,7 +1307,7 @@
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
       min-height: 34px;
-      padding: 6px 14px;
+      padding: 6px 160px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -1357,6 +1357,26 @@
       line-height: 1;
       border-radius: 5px;
     }
+    .app-footer a.footer-home-btn {
+      height: 24px;
+      padding: 0 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text);
+      border-radius: 5px;
+      text-decoration: none;
+    }
+    .app-footer a.footer-home-btn:hover {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .footer-right-sep {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
     @media (max-width: 640px) {
       .app-footer {
         flex-wrap: nowrap;
@@ -1385,6 +1405,15 @@
         width: 21px;
         height: 19px;
         font-size: 12px;
+      }
+      .app-footer a.footer-home-btn {
+        height: 19px;
+        padding: 0 6px;
+        font-size: 9.8px;
+      }
+      .footer-right-sep {
+        height: 13px;
+        margin: 0 1px;
       }
     }
   </style>
@@ -1675,6 +1704,8 @@
     <span class="footer-zoom-controls">
       <button type="button" class="btn footer-size-btn" id="btnZoomOut" title="Decrease display size">-</button>
       <button type="button" class="btn footer-size-btn" id="btnZoomIn" title="Increase display size">+</button>
+      <span class="footer-right-sep" aria-hidden="true"></span>
+      <a href="/" class="btn footer-home-btn" title="Back to Home">Home</a>
     </span>
   </footer>
 
