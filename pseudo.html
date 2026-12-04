@@ -1305,10 +1305,10 @@
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
       min-height: 34px;
-      padding: 6px 160px;
+      padding: 6px 14px;
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: space-between;
       flex-wrap: wrap;
       gap: 10px;
       font-size: 12.5px;
@@ -1319,9 +1319,10 @@
     .footer-center-info {
       display: flex;
       align-items: center;
-      justify-content: center;
+      justify-content: flex-start;
       flex-wrap: wrap;
       gap: 9px;
+      text-align: left;
     }
     .app-footer a {
       color: var(--accent);
@@ -1338,13 +1339,11 @@
       user-select: none;
     }
     .footer-zoom-controls {
-      position: absolute;
-      right: 12px;
-      top: 50%;
-      transform: translateY(-50%);
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-left: auto;
     }
     .footer-size-btn {
       width: 26px;
@@ -1377,26 +1376,16 @@
     }
     @media (max-width: 640px) {
       .app-footer {
-        flex-wrap: nowrap;
-        justify-content: space-between;
         min-height: 26px;
-        padding: 3px 8px;
+        padding: 5px 8px;
         gap: 6px;
         font-size: 9.8px;
       }
       .footer-center-info {
-        flex-wrap: nowrap;
         justify-content: flex-start;
         gap: 4px;
-        min-width: 0;
-        white-space: nowrap;
-        overflow: hidden;
       }
       .footer-zoom-controls {
-        position: static;
-        transform: none;
-        margin-left: auto;
-        flex-shrink: 0;
         gap: 4px;
       }
       .footer-size-btn {
