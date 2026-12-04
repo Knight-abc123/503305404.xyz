@@ -9,5 +9,6 @@ Tech support page |
 Minecraft server status page 
 
 Public instances:
-mc.503305404.xyz |
 search.503305404.xyz 
+pseudo.503305404.xyz
+mc.503305404.xyz
