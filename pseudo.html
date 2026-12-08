@@ -1042,7 +1042,7 @@
       .block-palette-panel {
         position: fixed;
         top: 0; bottom: 0; left: 0;
-        width: 84vw !important;
+        width: 80vw !important;
         max-width: 330px;
         z-index: 80;
         box-shadow: 8px 0 28px rgba(0,0,0,0.65);
@@ -1066,7 +1066,7 @@
       .right-dock {
         position: fixed;
         top: 0; bottom: 0; right: 0;
-        width: 88vw !important;
+        width: 82vw !important;
         max-width: 420px;
         z-index: 80;
         box-shadow: -8px 0 28px rgba(0,0,0,0.65);
@@ -1088,6 +1088,9 @@
       .console-panel { height: 210px; }
       .stack-block { padding: 8px; }
       .stack-block input.block-field, .case-child-row input.block-field { font-size: 13px; padding: 5px 7px; }
+      .panel-top-header, .right-dock .tab-bar { position: sticky; top: 0; z-index: 10; }
+      #btnCollapsePalette, #btnCollapseInspectors, #btnCollapseCatalog { min-width: 34px !important; min-height: 30px !important; padding: 4px 9px !important; font-size: 13px !important; flex-shrink: 0 !important; }
+      #btnCollapseInspectors { position: sticky; right: 0; background: #202024 !important; border-color: #3f3f46 !important; }
       .drag-handle { padding: 6px 8px; font-size: 16px; }
     }
 
@@ -2264,7 +2267,7 @@ OUTPUT "Total lines copied: ", LineNum`
     const flowchartSvg = document.getElementById('flowchartSvg');
 
     function isMobileView() {
-      return window.innerWidth <= 860;
+      return window.matchMedia('(max-width: 860px)').matches || window.innerWidth <= 860;
     }
 
     function updateMobileBackdrop() {
@@ -2388,6 +2391,7 @@ OUTPUT "Total lines copied: ", LineNum`
       paletteResizer.classList.toggle('hidden', !state.paletteOpen);
       btnToggleLeftPanel.classList.toggle('active-toggle', state.paletteOpen);
 
+      if (isMobileView() && state.paletteOpen && (state.inspectorsOpen || state.catalogOpen)) { state.paletteOpen = false; }
       const rightOpen = state.inspectorsOpen || state.catalogOpen;
       rightDock.classList.toggle('collapsed', !rightOpen);
       rightDockResizer.classList.toggle('hidden', !rightOpen);
@@ -2467,6 +2471,9 @@ OUTPUT "Total lines copied: ", LineNum`
     btnToggleCatalog.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
     btnCollapseCatalog.addEventListener('click', () => setCatalogOpen(false));
 
+    window.closeMobileDrawers = function() { if (!isMobileView()) return false; if (state.paletteOpen || state.inspectorsOpen || state.catalogOpen) { state.paletteOpen = false; state.inspectorsOpen = false; state.catalogOpen = false; syncPanelLayout(); saveSettings(); return true; } return false; };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isMobileView()) window.closeMobileDrawers(); });
+    window.addEventListener('load', () => { if (isMobileView()) window.closeMobileDrawers(); });
     mobileBackdrop.addEventListener('click', () => {
       if (isMobileView()) {
         state.paletteOpen = false;
@@ -5697,7 +5704,7 @@ OUTPUT "Total lines copied: ", LineNum`
     });
 
     const hadSavedSettings = loadSettings();
-    if (!hadSavedSettings && isMobileView()) {
+    if (isMobileView()) {
       state.paletteOpen = false;
       state.inspectorsOpen = false;
       state.catalogOpen = false;
