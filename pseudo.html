@@ -1286,25 +1286,37 @@
       position: relative;
       background: var(--bg-panel);
       border-top: 1px solid var(--border);
-      min-height: 28px;
-      padding: 3px 10px;
+      min-height: calc(40px * var(--display-scale));
+      padding: calc(5px * var(--display-scale)) calc(10px * var(--display-scale));
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 8px;
-      font-size: 10.5px;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overflow-y: hidden;
+      white-space: nowrap;
+      gap: calc(14px * var(--display-scale));
+      font-size: calc(11px * var(--display-scale));
       color: var(--text-muted);
       flex-shrink: 0;
       z-index: 50;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
     }
+    .app-footer::-webkit-scrollbar { height: 4px; }
+    .app-footer::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .app-footer::-webkit-scrollbar-track { background: transparent; }
+
     .footer-center-info {
       display: flex;
       align-items: center;
       justify-content: flex-start;
-      flex-wrap: wrap;
-      gap: 7px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      gap: calc(7px * var(--display-scale));
       text-align: left;
+      flex-shrink: 0;
     }
     .app-footer a {
       color: #ffffff;
@@ -1323,27 +1335,32 @@
     .footer-zoom-controls {
       display: inline-flex;
       align-items: center;
-      flex-wrap: wrap;
-      gap: 4px;
+      flex-wrap: nowrap;
+      white-space: nowrap;
+      gap: calc(4px * var(--display-scale));
       margin-left: auto;
+      flex-shrink: 0;
     }
     .footer-size-btn {
-      width: 22px;
-      height: 20px;
+      width: calc(28px * var(--display-scale));
+      height: calc(27px * var(--display-scale));
       padding: 0;
-      font-size: 12px;
+      font-size: calc(13px * var(--display-scale));
       font-weight: 700;
       line-height: 1;
-      border-radius: 4px;
+      border-radius: 6px;
+    }
+    .app-footer a.footer-home-btn,
+    .footer-mat-btn {
+      height: calc(27px * var(--display-scale));
+      padding: 0 calc(9px * var(--display-scale));
+      font-size: calc(10.5px * var(--display-scale));
+      font-weight: 500;
+      border-radius: 6px;
+      text-decoration: none;
     }
     .app-footer a.footer-home-btn {
-      height: 20px;
-      padding: 0 7px;
-      font-size: 10px;
-      font-weight: 500;
       color: var(--text);
-      border-radius: 4px;
-      text-decoration: none;
     }
     .app-footer a.footer-home-btn:hover {
       color: #121212;
@@ -1353,46 +1370,22 @@
     }
     .footer-right-sep {
       width: 1px;
-      height: 13px;
+      height: calc(18px * var(--display-scale));
       background: var(--border);
-      margin: 0 2px;
+      margin: 0 calc(2px * var(--display-scale));
       flex-shrink: 0;
-    }
-
-    @media (max-width: 640px) {
-      .app-footer {
-        min-height: 24px;
-        padding: 3px 6px;
-        gap: 4px;
-        font-size: 9px;
-      }
-      .footer-center-info { justify-content: flex-start; gap: 4px; }
-      .footer-zoom-controls { gap: 3px; }
-      .footer-size-btn { width: 19px; height: 18px; font-size: 11px; }
-      .app-footer a.footer-home-btn { height: 18px; padding: 0 5px; font-size: 9px; }
-      .footer-right-sep { height: 11px; margin: 0 1px; }
     }
 
     /* App-only Material You button (hidden in normal browsers) */
     .app-only-control { display: none !important; }
     body.is-app-mode .app-only-control { display: inline-flex !important; }
     body.is-app-mode header { padding-top: max(calc(5px * var(--display-scale)), env(safe-area-inset-top)); }
-    body.is-app-mode .app-footer { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+    body.is-app-mode .app-footer { padding-bottom: max(calc(5px * var(--display-scale)), env(safe-area-inset-bottom)); }
 
-    .footer-mat-btn {
-      height: 20px;
-      padding: 0 7px;
-      font-size: 10px;
-      font-weight: 500;
-      border-radius: 4px;
-    }
     .footer-mat-btn.active {
       background: var(--primary) !important;
       border-color: var(--accent) !important;
       color: #ffffff !important;
-    }
-    @media (max-width: 640px) {
-      .footer-mat-btn { height: 18px; padding: 0 5px; font-size: 9px; }
     }
 
     /* Dynamic Material You Surface Mapping */
