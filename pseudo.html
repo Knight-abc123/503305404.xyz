@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
   <title>Pseudocode Runner</title>
+  <link rel="manifest" href="/pseudo-manifest.json" />
+  <meta name="theme-color" content="#18181b" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Pseudo IDE" />
   <link rel="icon" type="image/png" href="/images/pseudo-favicon.png?v=1" />
   <link rel="shortcut icon" type="image/png" href="/images/pseudo-favicon.png?v=1" />
   <link rel="apple-touch-icon" href="/images/pseudo-favicon.png?v=1" />
@@ -1367,6 +1372,75 @@
       .app-footer a.footer-home-btn { height: 18px; padding: 0 5px; font-size: 9px; }
       .footer-right-sep { height: 11px; margin: 0 1px; }
     }
+
+    /* App-only Material You button (hidden in normal browsers) */
+    .app-only-control { display: none !important; }
+    body.is-app-mode .app-only-control { display: inline-flex !important; }
+    body.is-app-mode header { padding-top: max(calc(5px * var(--display-scale)), env(safe-area-inset-top)); }
+    body.is-app-mode .app-footer { padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+
+    .footer-mat-btn {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 10px;
+      font-weight: 500;
+      border-radius: 4px;
+    }
+    .footer-mat-btn.active {
+      background: var(--primary) !important;
+      border-color: var(--accent) !important;
+      color: #ffffff !important;
+    }
+    @media (max-width: 640px) {
+      .footer-mat-btn { height: 18px; padding: 0 5px; font-size: 9px; }
+    }
+
+    /* Dynamic Material You Surface Mapping */
+    body.material-you,
+    body.material-you .center-workspace,
+    body.material-you .text-editor-wrap,
+    body.material-you .block-editor-wrap,
+    body.material-you .flowchart-svg-wrap {
+      background-color: var(--bg-dark) !important;
+    }
+    body.material-you header,
+    body.material-you .block-palette-panel,
+    body.material-you .right-dock,
+    body.material-you .app-footer,
+    body.material-you .console-header,
+    body.material-you .console-input-row,
+    body.material-you .panel-top-header,
+    body.material-you .tab-bar,
+    body.material-you .data-filler-wrap,
+    body.material-you .catalog-search-bar,
+    body.material-you .python-toolbar,
+    body.material-you .dropdown-content {
+      background-color: var(--bg-panel) !important;
+    }
+    body.material-you .console-panel,
+    body.material-you .line-numbers,
+    body.material-you .readonly-code-view,
+    body.material-you .console-input,
+    body.material-you .catalog-example,
+    body.material-you .stack-block input.block-field,
+    body.material-you .case-child-row input.block-field {
+      background-color: var(--bg-dark) !important;
+    }
+    body.material-you .btn,
+    body.material-you .palette-item,
+    body.material-you .stack-block,
+    body.material-you .catalog-item,
+    body.material-you table.data-table th {
+      background-color: var(--bg-card) !important;
+      border-color: var(--border) !important;
+    }
+    body.material-you .btn.active-toggle,
+    body.material-you .switch-mode-btn.active,
+    body.material-you .btn-primary {
+      background-color: var(--primary) !important;
+      border-color: var(--accent) !important;
+      color: var(--text) !important;
+    }
   </style>
 </head>
 <body>
@@ -1653,6 +1727,8 @@
     <span class="footer-zoom-controls">
       <button type="button" class="btn footer-size-btn" id="btnZoomOut" title="Decrease display size">-</button>
       <button type="button" class="btn footer-size-btn" id="btnZoomIn" title="Increase display size">+</button>
+      <span class="footer-right-sep app-only-control" aria-hidden="true"></span>
+      <button type="button" class="btn footer-mat-btn app-only-control" id="btnMaterialYou" title="Toggle Material You colors">🎨 You</button>
       <span class="footer-right-sep" aria-hidden="true"></span>
       <a href="mailto:knight.eg@tuta.io?subject=Support%20-%20Pseudo%20IDE" class="btn footer-home-btn" title="Support">Support</a>
       <a href="/" class="btn footer-home-btn" title="Back to Home">Home</a>
@@ -5633,6 +5709,10 @@ OUTPUT "Total lines copied: ", LineNum`
     });
 
     function downloadFile(content, fileName, mimeType) {
+      if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') {
+        window.AndroidApp.saveFile(content, fileName, mimeType);
+        return;
+      }
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -5837,6 +5917,92 @@ OUTPUT "Total lines copied: ", LineNum`
 
     applySavedSizes();
     syncPanelLayout();
+  </script>
+
+  <script>
+    (function() {
+      const MAT_KEY = 'pseudo_material_you_v1';
+      const isNativeAndroid = Boolean(window.AndroidApp);
+      const isStandalonePWA = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      if (isNativeAndroid || isStandalonePWA) {
+        document.body.classList.add('is-app-mode');
+      }
+
+      const DEFAULT_DARK = {
+        bgDark: '#121212', bgPanel: '#18181b', bgCard: '#202024',
+        border: '#2a2a2e', borderFocus: '#ffffff', text: '#f1f1f1',
+        textMuted: '#a1a1aa', primary: '#27272a', primaryHover: '#3f3f46', accent: '#ffffff'
+      };
+
+      const FALLBACK_MATERIAL_YOU = {
+        bgDark: '#141218', bgPanel: '#1d1b20', bgCard: '#2b2930',
+        border: '#49454f', borderFocus: '#d0bcff', text: '#e6e0e9',
+        textMuted: '#cac4d0', primary: '#4f378b', primaryHover: '#6750a4', accent: '#d0bcff'
+      };
+
+      function getDynamicPalette() {
+        if (window.AndroidApp && typeof window.AndroidApp.getMaterialYouColors === 'function') {
+          try {
+            const parsed = JSON.parse(window.AndroidApp.getMaterialYouColors());
+            if (parsed && parsed.bgDark) return parsed;
+          } catch (e) {}
+        }
+        return FALLBACK_MATERIAL_YOU;
+      }
+
+      function applyThemePalette(enabled) {
+        const pal = enabled ? getDynamicPalette() : DEFAULT_DARK;
+        const r = document.documentElement.style;
+        r.setProperty('--bg-dark', pal.bgDark);
+        r.setProperty('--bg-panel', pal.bgPanel);
+        r.setProperty('--bg-card', pal.bgCard);
+        r.setProperty('--border', pal.border);
+        r.setProperty('--border-focus', pal.borderFocus);
+        r.setProperty('--text', pal.text);
+        r.setProperty('--text-muted', pal.textMuted);
+        r.setProperty('--primary', pal.primary);
+        r.setProperty('--primary-hover', pal.primaryHover);
+        r.setProperty('--accent', pal.accent);
+
+        document.body.classList.toggle('material-you', enabled);
+        const btn = document.getElementById('btnMaterialYou');
+        if (btn) btn.classList.toggle('active', enabled);
+
+        // Update PWA browser / iOS status bar meta color
+        const meta = document.getElementById('metaThemeColor');
+        if (meta) meta.setAttribute('content', pal.bgPanel);
+
+        // Update native Android status bar & navigation bar colors to match app
+        if (window.AndroidApp && typeof window.AndroidApp.setBarColors === 'function') {
+          window.AndroidApp.setBarColors(pal.bgPanel, pal.bgPanel);
+        }
+      }
+
+      const matBtn = document.getElementById('btnMaterialYou');
+      let matEnabled = false;
+      try { matEnabled = localStorage.getItem(MAT_KEY) === '1'; } catch (e) {}
+
+      if (isNativeAndroid || isStandalonePWA) {
+        applyThemePalette(matEnabled);
+      } else {
+        if (window.AndroidApp && typeof window.AndroidApp.setBarColors === 'function') {
+          window.AndroidApp.setBarColors(DEFAULT_DARK.bgPanel, DEFAULT_DARK.bgPanel);
+        }
+      }
+
+      if (matBtn) {
+        matBtn.addEventListener('click', () => {
+          matEnabled = !matEnabled;
+          try { localStorage.setItem(MAT_KEY, matEnabled ? '1' : '0'); } catch (e) {}
+          applyThemePalette(matEnabled);
+        });
+      }
+
+      if ('serviceWorker' in navigator && !isNativeAndroid) {
+        navigator.serviceWorker.register('/pseudo-sw.js').catch(() => {});
+      }
+    })();
   </script>
 </body>
 </html>
