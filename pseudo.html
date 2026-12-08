@@ -446,6 +446,7 @@
       position: relative;
     }
     .line-numbers {
+      position: relative;
       width: 48px;
       background: #0f0f11;
       color: #55555c;
@@ -459,6 +460,12 @@
       overflow: hidden;
       flex-shrink: 0;
       z-index: 2;
+    }
+    .ln-line {
+      height: var(--code-line);
+      line-height: var(--code-line);
+      white-space: nowrap;
+      overflow: hidden;
     }
     .line-num-err {
       display: inline-block;
@@ -2300,7 +2307,14 @@ OUTPUT "Total lines copied: ", LineNum`
       const scale = Math.max(0.8, Math.min(1.5, Number(state.sizes.displayScale) || 1));
       state.sizes.displayScale = Number(scale.toFixed(2));
       document.documentElement.style.setProperty('--display-scale', String(state.sizes.displayScale));
-      document.documentElement.style.setProperty('--code-line', `${getCodeLineHeight()}px`);
+      const __lh = getCodeLineHeight();
+      document.documentElement.style.setProperty('--code-line', `${__lh}px`);
+      const __ta = document.getElementById('codeTextarea');
+      const __ln = document.getElementById('lineNumbers');
+      const __ov = document.getElementById('manualLineOverlay');
+      if (__ta) __ta.style.lineHeight = `${__lh}px`;
+      if (__ln) __ln.style.lineHeight = `${__lh}px`;
+      if (__ov) __ov.style.height = `${__lh}px`;
       btnZoomOut.disabled = state.sizes.displayScale <= 0.8;
       btnZoomIn.disabled = state.sizes.displayScale >= 1.5;
       if (typeof syncManualOverlayPosition === 'function') syncManualOverlayPosition();
@@ -4655,21 +4669,31 @@ OUTPUT "Total lines copied: ", LineNum`
         manualLineOverlay.className = 'manual-line-overlay';
         return;
       }
-      const lh = getCodeLineHeight();
+      const cs = getComputedStyle(codeTextarea);
+      const padTop = parseFloat(cs.paddingTop) || 10;
+      let lh = parseFloat(cs.lineHeight);
+      if (!Number.isFinite(lh) || lh <= 0) lh = getCodeLineHeight();
+
+      const row = lineNumbers.children[idx];
+      const topPos = row ? (row.offsetTop - codeTextarea.scrollTop) : (padTop + idx * lh - codeTextarea.scrollTop);
+      const rowH = (row && row.offsetHeight > 0) ? row.offsetHeight : lh;
+
       manualLineOverlay.className = 'manual-line-overlay ' + (state.errorLineIdx >= 0 ? 'error-line' : 'exec-line');
-      manualLineOverlay.style.top = `${10 + idx * lh - codeTextarea.scrollTop}px`;
+      manualLineOverlay.style.top = `${topPos}px`;
+      manualLineOverlay.style.height = `${rowH}px`;
     }
 
     function applyHighlights() {
-      const total = Math.max(1, codeTextarea.value.split('\n').length);
+      const total = Math.max(1, codeTextarea.value.split('
+').length);
       let html = '';
       for (let i = 0; i < total; i++) {
         if (i === state.errorLineIdx) {
-          html += `<span class="line-num-err">✕ ${i + 1}</span><br>`;
+          html += `<div class="ln-line"><span class="line-num-err">✕ ${i + 1}</span></div>`;
         } else if (i === state.execLineIdx) {
-          html += `<span style="color:var(--accent); font-weight:bold;">▶ ${i + 1}</span><br>`;
+          html += `<div class="ln-line"><span style="color:var(--accent); font-weight:bold;">▶ ${i + 1}</span></div>`;
         } else {
-          html += `${i + 1}<br>`;
+          html += `<div class="ln-line">${i + 1}</div>`;
         }
       }
       lineNumbers.innerHTML = html;
