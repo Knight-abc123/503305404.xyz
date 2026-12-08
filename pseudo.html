@@ -1298,7 +1298,53 @@
       align-items: center;
       justify-content: flex-start;
       flex-wrap: wrap;
-      gap: 7;
+      gap: 7px;
+      text-align: left;
+    }
+    .app-footer a {
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .app-footer a:hover {
+      color: #cccccc;
+      text-decoration: underline;
+    }
+    .app-footer-sep {
+      color: #444;
+      user-select: none;
+    }
+    .footer-zoom-controls {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-left: auto;
+    }
+    .footer-size-btn {
+      width: 22px;
+      height: 20px;
+      padding: 0;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1;
+      border-radius: 4px;
+    }
+    .app-footer a.footer-home-btn {
+      height: 20px;
+      padding: 0 7px;
+      font-size: 10px;
+      font-weight: 500;
+      color: var(--text);
+      border-radius: 4px;
+      text-decoration: none;
+    }
+    .app-footer a.footer-home-btn:hover {
+      color: #121212;
+      background: #ffffff;
+      border-color: #ffffff;
+      text-decoration: none;
     }
     .footer-right-sep {
       width: 1px;
@@ -1611,7 +1657,7 @@
       <a href="mailto:knight.eg@tuta.io?subject=Support%20-%20Pseudo%20IDE" class="btn footer-home-btn" title="Support">Support</a>
       <a href="/" class="btn footer-home-btn" title="Back to Home">Home</a>
     </span>
-    <span id="footerMenuContent" style="display:none"></span><span id="footerNavDropdown" style="display:none"></span><span id="btnFooterMenu" style="display:none"></span>
+    <span id="footerNavDropdown" style="display:none"></span><span id="footerMenuContent" style="display:none"></span><span id="btnFooterMenu" style="display:none"></span>
   </footer>
 
   <script>
