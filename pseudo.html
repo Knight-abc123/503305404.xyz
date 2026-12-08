@@ -1379,6 +1379,7 @@
     /* App-only Material You button (hidden in normal browsers) */
     .app-only-control { display: none !important; }
     body.is-app-mode .app-only-control { display: inline-flex !important; }
+    body.is-app-mode .web-only-control { display: none !important; }
     body.is-app-mode header { padding-top: max(calc(5px * var(--display-scale)), env(safe-area-inset-top)); }
     body.is-app-mode .app-footer { padding-bottom: max(calc(5px * var(--display-scale)), env(safe-area-inset-bottom)); }
 
@@ -1725,6 +1726,7 @@
       <span class="footer-right-sep" aria-hidden="true"></span>
       <a href="mailto:knight.eg@tuta.io?subject=Support%20-%20Pseudo%20IDE" class="btn footer-home-btn" title="Support">Support</a>
       <a href="/" class="btn footer-home-btn" title="Back to Home">Home</a>
+      <a href="/pseudo/install" class="btn footer-home-btn footer-install-btn web-only-control" title="Install Pseudo IDE">Install</a>
     </span>
     <span id="footerNavDropdown" style="display:none"></span><span id="footerMenuContent" style="display:none"></span><span id="btnFooterMenu" style="display:none"></span>
   </footer>
