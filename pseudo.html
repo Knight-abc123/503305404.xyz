@@ -4691,8 +4691,7 @@ OUTPUT "Total lines copied: ", LineNum`
     }
 
     function applyHighlights() {
-      const total = Math.max(1, codeTextarea.value.split('
-').length);
+      const total = Math.max(1, codeTextarea.value.split('\n').length);
       let html = '';
       for (let i = 0; i < total; i++) {
         if (i === state.errorLineIdx) {
