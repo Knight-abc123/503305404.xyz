@@ -1353,19 +1353,87 @@
       margin: 0 2px;
       flex-shrink: 0;
     }
-
-    @media (max-width: 640px) {
+    .footer-mobile-menu {
+      display: none;
+    }
+    .footer-menu-trigger {
+      height: 22px;
+      padding: 0 7px;
+      font-size: 10.5px;
+      gap: 4px;
+      border-radius: 5px;
+    }
+    .footer-menu-arrow {
+      font-size: 7.5px;
+      transition: transform 0.18s var(--ease-smooth);
+    }
+    #footerNavDropdown.show .footer-menu-arrow {
+      transform: rotate(180deg);
+    }
+    .dropdown-content.dropup-content {
+      min-width: 200px;
+      transform: translateY(6px) scale(0.97);
+      box-shadow: 0 -12px 28px rgba(0,0,0,0.7);
+    }
+    .dropdown.show .dropdown-content.dropup-content {
+      transform: translateY(0) scale(1);
+    }
+    .dropdown-content a.dropup-link {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+    .dropdown-content a.dropup-link:hover {
+      background: #27272a;
+      color: #ffffff;
+      text-decoration: none;
+    }
+    @media (max-width: 720px) {
       .app-footer {
-        min-height: 26px;
-        padding: 5px 8px;
+        flex-wrap: nowrap;
+        min-height: 28px;
+        padding: 4px 8px;
         gap: 6px;
         font-size: 9.8px;
       }
-      .footer-center-info { justify-content: flex-start; gap: 4px; }
-      .footer-zoom-controls { gap: 4px; }
-      .footer-size-btn { width: 21px; height: 19px; font-size: 12px; }
-      .app-footer a.footer-home-btn { height: 19px; padding: 0 6px; font-size: 9.5px; }
-      .footer-right-sep { height: 13px; margin: 0 1px; }
+      .footer-center-info {
+        flex-wrap: nowrap;
+        justify-content: flex-start;
+        gap: 4px;
+        min-width: 0;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      .footer-zoom-controls {
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        gap: 4px;
+      }
+      .footer-desktop-link,
+      .footer-right-sep {
+        display: none !important;
+      }
+      .footer-mobile-menu {
+        display: inline-flex;
+      }
+      .footer-size-btn {
+        width: 22px;
+        height: 22px;
+        font-size: 12px;
+      }
+      .app-footer a.footer-home-btn {
+        height: 22px;
+        padding: 0 7px;
+        font-size: 10px;
+      }
     }
   </style>
 </head>
@@ -1649,16 +1717,25 @@
       <span>Made by Knight (Eques)</span>
       <span class="app-footer-sep">•</span>
       <a href="https://github.com/Knight-abc123/Yet-Another-Pseudo-Code-Runner/" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <span class="app-footer-sep">•</span>
-      <a href="https://503305404.xyz/" target="_blank" rel="noopener noreferrer">503305404.xyz</a>
     </div>
     <span class="footer-zoom-controls">
       <button type="button" class="btn footer-size-btn" id="btnZoomOut" title="Decrease display size">-</button>
       <button type="button" class="btn footer-size-btn" id="btnZoomIn" title="Increase display size">+</button>
       <span class="footer-right-sep" aria-hidden="true"></span>
-      <a href="/gallery" class="btn footer-home-btn" title="Gallery">Gallery</a>
-      <a href="/support" class="btn footer-home-btn" title="Support">Support</a>
-      <a href="/minecraft" class="btn footer-home-btn" title="Minecraft">Minecraft</a>
+      <a href="/gallery" class="btn footer-home-btn footer-desktop-link" title="Gallery">Gallery</a>
+      <a href="/support" class="btn footer-home-btn footer-desktop-link" title="Support">Support</a>
+      <a href="/minecraft" class="btn footer-home-btn footer-desktop-link" title="Minecraft">Minecraft</a>
+      <div class="dropdown footer-mobile-menu" id="footerNavDropdown">
+        <button type="button" class="btn footer-menu-trigger" id="btnFooterMenu" title="Menu">
+          <span>☰</span>
+          <span class="footer-menu-arrow">▲</span>
+        </button>
+        <div class="dropdown-content dropup-content preset-dropdown-content" id="footerMenuContent">
+          <a href="/gallery" class="dropup-link"><span>Gallery</span></a>
+          <a href="/support" class="dropup-link"><span>Support</span></a>
+          <a href="/minecraft" class="dropup-link"><span>Minecraft</span></a>
+        </div>
+      </div>
       <a href="/" class="btn footer-home-btn" title="Home">Home</a>
     </span>
   </footer>
@@ -2430,6 +2507,9 @@ OUTPUT "Total lines copied: ", LineNum`
 
     const btnZoomOut = document.getElementById('btnZoomOut');
     const btnZoomIn = document.getElementById('btnZoomIn');
+    const footerNavDropdown = document.getElementById('footerNavDropdown');
+    const btnFooterMenu = document.getElementById('btnFooterMenu');
+    const footerMenuContent = document.getElementById('footerMenuContent');
 
     function getCodeLineHeight() {
       return Math.round(20 * (state.sizes.displayScale || 1));
@@ -2445,16 +2525,30 @@ OUTPUT "Total lines copied: ", LineNum`
       if (typeof syncManualOverlayPosition === 'function') syncManualOverlayPosition();
     }
 
-    btnZoomOut.addEventListener('click', () => {
-      state.sizes.displayScale = Math.max(0.8, Number(((state.sizes.displayScale || 1) - 0.1).toFixed(2)));
+    function changeDisplayScale(delta) {
+      state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(((state.sizes.displayScale || 1) + delta).toFixed(2))));
       applyDisplayScale();
       saveSettings();
-    });
+    }
 
-    btnZoomIn.addEventListener('click', () => {
-      state.sizes.displayScale = Math.min(1.5, Number(((state.sizes.displayScale || 1) + 0.1).toFixed(2)));
-      applyDisplayScale();
-      saveSettings();
+    btnZoomOut.addEventListener('click', () => changeDisplayScale(-0.1));
+    btnZoomIn.addEventListener('click', () => changeDisplayScale(0.1));
+
+    function positionFooterMenu() {
+      const rect = btnFooterMenu.getBoundingClientRect();
+      const menuWidth = 200;
+      footerMenuContent.style.top = 'auto';
+      footerMenuContent.style.bottom = `${window.innerHeight - rect.top + 6}px`;
+      const leftPos = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+      footerMenuContent.style.left = `${leftPos}px`;
+    }
+
+    btnFooterMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      fileMenuDropdown.classList.remove('show');
+      presetDropdown.classList.remove('show');
+      positionFooterMenu();
+      footerNavDropdown.classList.toggle('show');
     });
 
     function applySavedSizes() {
@@ -5587,6 +5681,7 @@ OUTPUT "Total lines copied: ", LineNum`
     window.addEventListener('click', () => {
       fileMenuDropdown.classList.remove('show');
       presetDropdown.classList.remove('show');
+      footerNavDropdown.classList.remove('show');
     });
     document.getElementById('topHeader').addEventListener('scroll', () => {
       if (fileMenuDropdown.classList.contains('show')) positionFileMenu();
@@ -5785,6 +5880,9 @@ OUTPUT "Total lines copied: ", LineNum`
       }
       if (presetDropdown.classList.contains('show')) {
         positionPresetMenu();
+      }
+      if (footerNavDropdown.classList.contains('show')) {
+        positionFooterMenu();
       }
       updateMobileBackdrop();
     });
