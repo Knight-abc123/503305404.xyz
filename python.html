@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <title>Python 3 Runner</title>
+  <link rel="icon" type="image/png" href="/images/logo.png?v=2" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lexend+Giga:wght@400;500;600;700&family=Lexend+Mega:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-dark: #121212; --bg-panel: #18181b; --bg-card: #202024;
+      --border: #2a2a2e; --border-focus: #ffffff; --text: #f1f1f1; --text-muted: #a1a1aa;
+      --primary: #27272a; --accent: #ffffff; --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+      --color-comment: #71717a; --color-var: #60a5fa; --color-io: #34d399; --color-se)) calc(8px * var(--display-scale));
+      display: flex; align-items: center; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap;
+      gap: calc(4px * var(--display-scale)); user-select: none; z-index: 60; flex-shrink: 0;
+    }
+    .header-left, .header-group, .header-right { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+    .header-gap-divider { flex: 1 0 6px; display: flex; align-items: center; justify-content: center; min-width: 6px; }
+    .header-gap-divider span { width: 1px; height: calc(20px * var(--display-scale)); background: var(--border); display: block; }
+
+    .btn {
+      background: #202024; color: var(--text); border: 1px solid var(--border);
+      padding: 4px 9px; border-radius: 6px; font-size: calc(10.5px * var(--display-scale));
+      font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      height: calc(29px * var(--display-scale)); white-space: nowrap; flex-shrink: 0;
+      transition: background 0.14s, color 0.14s, border-color 0.14s;
+    }
+    .btn:hover:not(:disabled) { background: #ffffff; color: #121212; border-color: #ffffff; }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn.active-toggle { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff; }
+    .btn-warning { background: rgba(245,158,11,0.16); border-color: var(--warning); color: #fbbf24; }
+    .btn-danger { background: rgba(239,68,68,0.16); border-color: var(--danger); color: #f87171; }
+    .btn-icon { padding: 4px 7px; min-width: 28px; }
+
+    .dropdown { position: relative; display: inline-flex; flex-shrink: 0; }
+    .dropdown-content {
+      position: fixed; background: var(--bg-panel); min-width: 210px; border: 1px solid var(--border);
+      border-radius: 8px; box-shadow: 0 14px 30px rgba(0,0,0,0.65); z-index: 500;
+      display: none; overflow: hidden; padding: 4px;
+    }
+    .dropdown.show .dropdown-content { display: block; }
+    .dropdown-content button {
+      width: 100%; padding: 8px 10px; background: transparent; border: none; color: var(--text);
+      text-align: left; font-size: 11px; cursor: pointer; border-radius: 5px; display: flex; justify-content: space-between;
+    }
+    .dropdown-content button:hover { background: #27272a; }
+
+    .speed-slider, .form-check {
+      display: inline-flex; align-items: center; gap: 5px; font-size: calc(10.5px * var(--display-scale));
+      color: var(--text-muted); padding: 0 8px; height: calc(29px * var(--display-scale));
+      border-radius: 6px; background: #18181b; border: 1px solid var(--border); white-space: nowrap;
+    }
+    .speed-slider input { width: calc(42px * var(--display-scale)); accent-color: #fff; }
+    .form-check input { accent-color: #fff; }
+
+    /* WORKSPACE */
+    .app-workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; position: relative; }
+    .block-palette-panel { width: 255px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; flex-shrink: 0; }
+    .block-palette-panel.collapsed { display: none; }
+    .right-dock { width: 390px; background: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; }
+    .right-dock.collapsed { display: none; }
+
+    .panel-top-header {
+      padding: 9px 12px; font-family: 'Lexend Mega', sans-serif; font-weight: 700; font-size: 10px;
+      text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; background: #141416;
+    }
+    .palette-group { padding: 8px 10px; }
+    .palette-group-title { font-family: 'Lexend Mega', sans-serif; font-size: 9.5px; font-weight: 700; text-transform: uppercase; margin-bottom: 6px; }
+    .palette-item {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px;
+      padding: 6px 8px 6px 11px; font-family: 'JetBrains Mono', monospace; font-size: calc(11px * var(--display-scale));
+      margin-bottom: 5px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 6px; position: relative;
+    }
+    .palette-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px; border-radius: 6px 0 0 6px; }
+    .palette-item:hover { background: #27272b; border-color: #444; }
+    .palette-add-btn { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--border); background: #18181b; color: #fff; font-weight: 700; cursor: pointer; }
+
+    /* CENTER CSS GRID FOR EXACT OUTPUT SCREEN PLACEMENT */
+    .center-workspace {
+      flex: 1; min-width: 0; min-height: 0; background: var(--bg-dark);
+      display: grid;
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr auto var(--console-h);
+      overflow: hidden;
+    }
+    #editorContainer { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; min-width: 0; min-height: 80px; overflow: hidden; position: relative; }
+    #outputScreenResizer { display: none; }
+    #outputScreenPanel { display: none; flex-direction: column; min-width: 0; min-height: 80px; background: #101012; overflow: hidden; }
+    #consoleResizer { grid-column: 1; grid-row: 2; height: 6px; background: #18181b; border-top: 1px solid var(--border); border-bottom: 1px solid #141416; cursor: row-resize; }
+    #consolePanel { grid-column: 1; grid-row: 3; background: #0f0f11; display: flex; flex-direction: column; min-width: 0; min-height: 75px; overflow: hidden; }
+
+    /* Normal Mode + Output Screen Open: Next to code, above console */
+    body.screen-open:not(.focus-mode) .center-workspace {
+      grid-template-columns: 1fr auto var(--screen-w);
+      grid-template-rows: 1fr auto var(--console-h);
+    }
+    body.screen-open:not(.focus-mode) #editorContainer { grid-column: 1; grid-row: 1; }
+    body.screen-open:not(.focus-mode) #outputScreenResizer { display: block; grid-column: 2; grid-row: 1; width: 6px; background: #18181b; border-left: 1px solid var(--border); border-right: 1px solid var(--border); cursor: col-resize; }
+    body.screen-open:not(.focus-mode) #outputScreenPanel { display: flex; grid-column: 3; grid-row: 1; }
+    body.screen-open:not(.focus-mode) #consoleResizer { grid-column: 1 / 4; grid-row: 2; }
+    body.screen-open:not(.focus-mode) #consolePanel { grid-column: 1 / 4; grid-row: 3; }
+
+    /* Focus Mode + Screen Closed */
+    @media (min-width: 861px) {
+      body.focus-mode .block-palette-panel, body.focus-mode .right-dock { display: none !important; }
+      body.focus-mode:not(.screen-open) .center-workspace {
+        grid-template-columns: 1fr auto var(--focus-col-w);
+        grid-template-rows: 1fr;
+      }
+      body.focus-mode:not(.screen-open) #editorContainer { grid-column: 1; grid-row: 1; }
+      body.focus-mode:not(.screen-open) #consoleResizer { grid-column: 2; grid-row: 1; width: 6px; height: 100%; cursor: col-resize; border-top: none; border-bottom: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
+      body.focus-mode:not(.screen-open) #consolePanel { grid-column: 3; grid-row: 1; height: 100%; }
+
+      /* Focus Mode + Output Screen Open: Above console, right of code */
+      body.focus-mode.screen-open .center-workspace {
+        grid-template-columns: 1fr auto var(--focus-col-w);
+        grid-template-rows: 1fr auto var(--console-h);
+      }
+      body.focus-mode.screen-open #editorContainer { grid-column: 1; grid-row: 1 / 4; }
+      body.focus-mode.screen-open #outputScreenResizer { display: block; grid-column: 2; grid-row: 1 / 4; width: 6px; background: #18181b; border-left: 1px solid var(--border); border-right: 1px solid var(--border); cursor: col-resize; }
+      body.focus-mode.screen-open #outputScreenPanel { display: flex; grid-column: 3; grid-row: 1; }
+      body.focus-mode.screen-open #consoleResizer { grid-column: 3; grid-row: 2; height: 6px; width: 100%; cursor: row-resize; }
+      body.focus-mode.screen-open #consolePanel { grid-column: 3; grid-row: 3; }
+    }
+
+    @media (max-width: 860px) {
+      #btnFocus { display: none !important; }
+      .block-palette-panel { position: fixed; top: 0; bottom: 0; left: 0; z-index: 80; width: 80vw; max-width: 320px; }
+      .right-dock { position: fixed; top: 0; bottom: 0; right: 0; z-index: 80; width: 85vw; max-width: 400px; }
+      body.screen-open .center-workspace {
+        grid-template-columns: 1fr !important;
+        grid-template-rows: 1fr 0px 180px auto 170px !important;
+      }
+      body.screen-open #editorContainer { grid-column: 1; grid-row: 1; }
+      body.screen-open #outputScreenResizer { display: none; }
+      body.screen-open #outputScreenPanel { grid-column: 1; grid-row: 3; border-top: 1px solid var(--border); }
+      body.screen-open #consoleResizer { grid-column: 1; grid-row: 4; }
+      body.screen-open #consolePanel { grid-column: 1; grid-row: 5; }
+    }
+
+    /* EDITOR & BLOCKS */
+    .text-editor-wrap { display: flex; flex: 1; height: 100%; background: #121212; overflow: hidden; position: relative; }
+    .line-numbers { width: 46px; background: #0f0f11; color: #55555c; font-family: 'JetBrains Mono', monospace; font-size: calc(11.5px * var(--display-scale)); line-height: var(--code-line); text-align: right; padding: 10px 8px; border-right: 1px solid var(--border); overflow: hidden; flex-shrink: 0; }
+    .ln-line { height: var(--code-line); line-height: var(--code-line); }
+    .line-num-err { background: rgba(239,68,68,0.25); color: #fca5a5; font-weight: 700; display: block; border-radius: 3px; }
+    .editor-textarea-layer { position: relative; flex: 1; display: flex; overflow: hidden; }
+    .manual-line-overlay { position: absolute; left: 0; right: 0; height: var(--code-line); pointer-events: none; display: none; z-index: 1; }
+    .manual-line-overlay.exec-line { display: block; background: rgba(255,255,255,0.08); border-left: 3px solid #fff; }
+    .manual-line-overlay.error-line { display: block; background: rgba(239,68,68,0.22); border-left: 3px solid #ef4444; }
+    .code-textarea { position: relative; z-index: 2; flex: 1; background: transparent; color: #f1f1f1; font-family: 'JetBrains Mono', monospace; font-size: calc(13px * var(--display-scale)); line-height: var(--code-line); padding: 10px; border: none; outline: none; resize: none; white-space: pre; overflow: auto; tab-size: 4; }
+
+    .block-editor-wrap { flex: 1; padding: 12px; overflow-y: auto; background: #141416; display: none; }
+    .block-editor-wrap.active { display: block; }
+    .logic-stack { display: flex; flex-direction: column; gap: 6px; padding-bottom: 50px; }
+    .stack-block { background: #1c1c20; border: 1px solid var(--border); border-radius: 7px; padding: 7px 9px 7px 11px; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); display: flex; align-items: center; gap: 6px; position: relative; }
+    .stack-block::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px; background: var(--color-var); border-radius: 7px 0 0 7px; }
+    .stack-block.active-exec { box-shadow: 0 0 0 2px #fff; background: #25252a; }
+    .stack-block.error-exec { box-shadow: 0 0 0 2px #ef4444; background: rgba(127,29,29,0.35); }
+    .stack-block input { flex: 1; background: #111113; border: 1px solid var(--border); color: #f1f1f1; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); border-radius: 4px; padding: 4px 6px; outline: none; min-width: 60px; }
+    .stack-block input:focus { border-color: #fff; }
+    .indent-1 { margin-left: 20px; } .indent-2 { margin-left: 40px; } .indent-3 { margin-left: 60px; } .indent-4 { margin-left: 80px; }
+
+    /* OUTPUT SCREEN */
+    .screen-canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; background: #0c0c0e; overflow: auto; position: relative; }
+    #outputCanvas { background: #111113; border: 1px solid var(--border); border-radius: 8px; max-width: 100%; max-height: 100%; object-fit: contain; }
+
+    /* CONSOLE */
+    .console-header { padding: 6px 12px; background: #161619; border-bottom: 1px solid var(--border); font-family: 'Lexend Mega', sans-serif; font-size: 10px; font-weight: 700; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; }
+    .status-badge { font-size: 9.5px; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25); color: #fff; }
+    .status-badge.waiting { border-color: var(--warning); color: var(--warning); }
+    .status-badge.error { border-color: var(--danger); color: #fca5a5; }
+    .console-output { flex: 1; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); line-height: 1.5; overflow-y: auto; white-space: pre-wrap; color: #f1f1f1; }
+    .out-info { color: #71717a; font-style: italic; } .out-err { color: #fca5a5; background: rgba(239,68,68,0.14); border-left: 3px solid #ef4444; padding: 3px 8px; } .out-echo { color: #34d399; }
+    .console-input-row { display: flex; align-items: center; background: #161619; border-top: 1px solid var(--border); padding: 6px 10px; gap: 8px; }
+    .console-input { flex: 1; background: #0f0f11; border: 1px solid #333338; color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 14px; padding: 5px 8px; border-radius: 6px; outline: none; }
+    .console-input:focus { border-color: #fff; }
+
+    /* INSPECTORS & CATALOG */
+    .inspector-section, .catalog-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
+    .collapsed { display: none !important; }
+    .tab-bar { display: flex; background: #141416; border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
+    .tab-btn { padding: 8px 10px; background: transparent; border: none; color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
+    .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.08); }
+    .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
+    .tab-content.active { display: flex; }
+    .inspector-table-wrap { flex: 1; overflow: auto; padding: 8px; }
+    table.data-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: calc(11px * var(--display-scale)); }
+    table.data-table th, table.data-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
+    table.data-table th { background: #1f1f23; position: sticky; top: 0; font-family: 'Lexend Giga', sans-serif; font-size: 10px; }
+    .readonly-code-view { flex: 1; background: #0f0f11; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); overflow: auto; white-space: pre; }
+    .catalog-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .catalog-item { background: #1b1b1f; border: 1px solid var(--border); border-left: 3px solid #fff; border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 5px; }
+    .catalog-syntax { font-family: 'JetBrains Mono', monospace; color: #60a5fa; font-weight: 600; font-size: 11.5px; }
+    .catalog-desc { font-size: 11px; color: #d4d4d8; }
+
+    /* FOOTER */
+    .app-footer {
+      background: var(--bg-panel); border-top: 1px solid var(--border);
+      min-height: calc(44px * var(--display-scale)); padding: calc(5px * var(--display-scale)) calc(10px * var(-group">
+      <div class="dropdown" id="presetDropdown">
+        <button class="btn" id="btnPresetMenu">Presets ▼</button>
+        <div class="dropdown-content" id="presetMenuContent"></div>
+      </div>
+      <button class="btn" id="btnSwitchBlocks">⊞ Blocks</button>
+      <button class="btn active-toggle" id="btnSwitchManual">✎ Manual</button>
+      <button class="btn" id="btnFormatCode">✦ Format</button>
+    </div>
+    <div class="header-gap-divider"><span></span></div>
+    <div class="header-group">
+      <button class="btn" id="btnRun">▶ Run</button>
+      <button class="btn" id="btnStep">⏭ Step</button>
+      <button class="btn" id="btnSkipIO">⏩ Skip to I/O</button>
+    </div>
+    <div class="header-gap-divider"><span></span></div>
+    <div class="header-group">
+      <button class="btn" id="btnReset">↺ Reset</button>
+      <button class="btn btn-danger" id="btnClear">✕ Clear</button>
+    </div>
+    <div class="header-gap-divider"><span></span></div>
+    <div class="header-group">
+      <div class="speed-slider"><span>Speed</span><input type="range" id="speedSlider" min="10" max="600" value="320"></div>
+    </div>
+    <div class="header-gap-divider"><span></span></div>
+    <div class="header-right">
+      <button class="btn" id="btnToggleScreen" title="Open Output Screen">🖥 Screen</button>
+      <button class="btn" id="btnToggleCatalog">▤ Catalog</button>
+      <button class="btn active-toggle" id="btnToggleInspectors">◨ Inspectors</button>
+      <button class="btn" id="btnFocus">⛶ Focus</button>
+      <div class="dropdown" id="fileDropdown">
+        <button class="btn btn-icon" id="btnFileMenu">📁</button>
+        <div class="dropdown-content" id="fileMenuContent">
+          <button id="btnImport">📥 Import (.py / .txt)</button>
+          <button id="btnExportPy">🐍 Export Python (.py)</button>
+          <button id="btnExportTxt">📄 Export Text (.txt)</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="app-workspace">
+    <aside class="block-palette-panel" id="blockPalette">
+      <div class="panel-top-header"><span>Python 3 Palette</span><button class="btn btn-icon" id="btnHidePalette" style="height:22px;">◀</button></div>
+      <div class="palette-group group-comments"><div class="palette-group-title">Comments</div><div class="palette-item" data-code="# comment"><span># ...</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-var"><div class="palette-group-title">Variables</div><div class="palette-item" data-code="x = 0"><span>x = ...</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="x += 1"><span>x += ...</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-io"><div class="palette-group-title">Input / Output</div><div class="palette-item" data-code='print("Hello")'><span>print(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='name = input("Enter: ")'><span>input(...)</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-sel"><div class="palette-group-title">Conditionals</div><div class="palette-item" data-code="if x > 0:"><span>if ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="elif x == 0:"><span>elif ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="else:"><span>else:</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-iter"><div class="palette-group-title">Loops</div><div class="palette-item" data-code="for i in range(1, 6):"><span>for i in range(...):</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="while count > 0:"><span>while ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="break"><span>break</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-arr"><div class="palette-group-title">Lists & Dicts</div><div class="palette-item" data-code="items = [1, 2, 3]"><span>items = [...]</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="items.append(4)"><span>.append(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='data = {"key": "val"}'><span>data = {...}</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-sub"><div class="palette-group-title">Functions</div><div class="palette-item" data-code="def greet(name):"><span>def ...(...):</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="    return value"><span>return ...</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-file"><div class="palette-group-title">Files</div><div class="palette-item" data-code='with open("data.txt", "w") as f:'><span>with open(...) as f:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='    f.write("hello\n")'><span>f.write(...)</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group" style="color:var(--color-gfx)"><div class="palette-group-title">Output Screen (Turtle)</div><div class="palette-item" data-code="import turtle"><span>import turtle</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='turtle.color("#38bdf8")'><span>turtle.color(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.forward(80)"><span>turtle.forward(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.right(90)"><span>turtle.right(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.circle(40)"><span>turtle.circle(...)</span><button class="palette-add-btn">+</button></div></div>
+    </aside>
+
+    <main class="center-workspace" id="centerWorkspace">
+      <div id="editorContainer">
+        <div class="text-editor-wrap" id="textEditorWrap">
+          <div class="line-numbers" id="lineNumbers">1</div>
+          <div class="editor-textarea-layer">
+            <div class="manual-line-overlay" id="manualLineOverlay"></div>
+            <textarea class="code-textarea" id="codeTextarea" spellcheck="false"></textarea>
+          </div>
+        </div>
+        <div class="block-editor-wrap" id="blockEditorWrap">
+          <div class="logic-stack" id="logicStack"></div>
+        </div>
+      </div>
+
+      <div id="outputScreenResizer"></div>
+
+      <section id="outputScreenPanel">
+        <div class="panel-top-header">
+          <span>OUTPUT SCREEN (TURTLE / CANVAS)</span>
+          <div style="display:flex;gap:4px;">
+            <button class="btn btn-icon" id="btnToggleGrid" style="height:22px;font-size:10px;" title="Toggle Coordinate Grid">Grid</button>
+            <button class="btn btn-icon" id="btnClearScreen" style="height:22px;font-size:10px;">Clear</button>
+            <button class="btn btn-icon" id="btnCloseScreen" style="height:22px;font-size:10px;">✕</button>
+          </div>
+        </div>
+        <div class="screen-canvas-wrap">
+          <canvas id="outputCanvas" width="480" height="360"></canvas>
+        </div>
+      </section>
+
+      <div id="consoleResizer"></div>
+
+      <div id="consolePanel">
+        <div class="console-header">
+          <div style="display:flex;align-items:center;gap:8px;"><span>CONSOLE / PYTHON I/O</span><span class="status-badge" id="statusBadge">READY</span></div>
+        </div>
+        <div class="console-output" id="consoleOutput"></div>
+        <div class="console-input-row">
+          <span style="font-family:'JetBrains Mono';font-weight:700;">&gt;&gt;&gt;</span>
+          <input type="text" class="console-input" id="consoleInput" placeholder="Awaiting input()..." disabled />
+          <button class="btn" id="btnSubmitInput" disabled>Submit ⏎</button>
+        </div>
+      </div>
+    </main>
+
+    <aside class="right-dock" id="rightDock">
+      <section class="inspector-section" id="inspectorSection">
+        <div class="tab-bar">
+          <button class="tab-btn active" data-tab="tabMemory">Memory</button>
+          <button class="tab-btn" data-tab="tabCollections">Collections</button>
+          <button class="tab-btn" data-tab="tabTrace">Trace</button>
+          <button class="tab-btn" data-tab="tabPseudo">Pseudocode</button>
+          <button class="tab-btn" data-tab="tabFlow">Flowchart</button>
+          <button class="btn btn-icon" id="btnHideInspectors" style="margin-left:auto;margin-right:4px;height:22px;">▶</button>
+        </div>
+        <div class="tab-content active" id="tabMemory">
+          <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead><tbody id="memBody"><tr><td colspan="3" style="text-align:center;color:#666;">Empty</td></tr></tbody></table></div>
+        </div>
+        <div class="tab-content" id="tabCollections">
+          <div class="inspector-table-wrap" id="collectionsBody"><div style="text-align:center;color:#666;padding:12px;">No lists, dicts, or files yet</div></div>
+        </div>
+        <div class="tab-content" id="tabTrace">
+          <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Line</th><th>Code</th><th>State</th><th>Output</th></tr></thead><tbody id="traceBody"></tbody></table></div>
+        </div>
+        <div class="tab-content" id="tabPseudo">
+          <div class="readonly-code-view" id="pseudoView"></div>
+        </div>
+        <div class="tab-content" id="tabFlow">
+          <div class="inspector-table-wrap" style="text-align:center;"><svg id="flowSvg" width="360" height="300"></svg></div>
+        </div>
+      </section>
+
+      <section class="catalog-section collapsed" id="catalogSection">
+        <div class="panel-top-header"><span>Python 3 Catalog</span><button class="btn btn-icon" id="btnHideCatalog" style="height:22px;">✕</button></div>
+        <div style="padding:8px;border-bottom:1px solid var(--border);"><input id="catSearch" placeholder="Search Python commands..." style="width:100%;background:#0f0f11;border:1px solid var(--border);color:#fff;padding:6px 8px;border-radius:5px;font-size:11px;outline:none;"></div>
+        <div class="catalog-body" id="catalogBody"></div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="app-footer">
+    <div class="footer-left">
+      <span>Made by Knight (Eques)</span><span>•</span>
+      <a href="https://github.com/Knight-abc123/Yet-Another-Psuedo-Runner" target="_blank" rel="noopener">GitHub</a>
+    </div>
+    <div class="footer-right">
+      <button class="btn footer-size-btn" id="btnZoomOut" title="Decrease size">-</button>
+      <button class="btn footer-size-btn" id="btnZoomIn" title="Increase size">+</button>
+      <span class="footer-sep"></span>
+      <a href="mailto:knight.eg@tuta.io?subject=Support%20-%20Python%20IDE" class="btn">Support</a>
+      <a href="/" class="btn">Home</a>
+      <a href="/pseudo" class="btn">Pseudo</a>
+    </div>
+  </footer>
+
+  <script>
+    const PRESETS = [
+      { id: 'demo', name: 'Turtle & Python Demo', code: `# Python 3 + Output Screen Demo
+import turtle
+
+name = input("Enter your name: ")
+print(f"Hello, {name}! Drawing star on Output Screen...")
+
+colors = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185"]
+turtle.pensize(3)
+for i in range(5):
+    turtle.color(colors[i])
+    turtle.forward(90)
+    turtle.right(144)
+
+scores = [85, 92, 78, 95]
+scores.append(88)
+print("Scores:", scores)
+print("Average:", round(sum(scores) / len(scores), 1))` },
+      { id: 'blank', name: 'Blank canvas', code: '' },
+      { id: 'spiral', name: 'Turtle Rainbow Spiral', code: `import turtle
+colors = ["#60a5fa", "#34d399", "#fbbf24", "#fb7185", "#a78bfa"]
+turtle.pensize(2)
+for i in range(18):
+    turtle.color(colors[i % 5])
+    turtle.forward(15 + i * 7)
+    turtle.right(60)` },
+      { id: 'search', name: 'Linear Search (List)', code: `names = ["Ali", "Sara", "Omar", "Lina"]
+target = input("Search name: ")
+found = False
+for i in range(len(names)):
+    if names[i] == target:
+        print(f"Found {target} at index {i}")
+        found = True
+        break
+if not found:
+    print(f"{target} not found")` },
+      { id: 'dict', name: 'Dictionary Counter', code: `word = "banana"
+counts = {}
+for ch in word:
+    if ch in counts:
+        counts[ch] += 1
+    else:
+        counts[ch] = 1
+print("Character counts:", counts)` },
+      { id: 'func', name: 'Functions & Recursion', code: `def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+num = int(input("Enter number: "))
+print(f"{num}! = {factorial(num)}")` }
+    ];
+
+    const PY_CATALOG = [
+      { syn: 'print(f"Value: {x}")', ins: 'print(f"Value: {x}")', def: 'Outputs formatted text or variables to the console.' },
+      { syn: 'x = input("Prompt: ")', ins: 'x = input("Prompt: ")', def: 'Pauses and reads user input as a string (wrap with int() or float() for numbers).' },
+      { syn: 'if cond: / elif: / else:', ins: 'if x > 0:\n    print(x)', def: 'Conditional branching using 4-space indentation.' },
+      { syn: 'for i in range(start, stop):', ins: 'for i in range(1, 6):\n    print(i)', def: 'Loops over a range of integers or any list/string.' },
+      { syn: 'while cond:', ins: 'while x > 0:\n    x -= 1', def: 'Repeats while the condition remains True.' },
+      { syn: 'def name(arg): / return', ins: 'def add(a, b):\n    return a + b', def: 'Defines a reusable Python function.' },
+      { syn: 'arr = [1, 2]; arr.append(3)', ins: 'arr.append(3)', def: 'Dynamic Python lists & dictionary collections.' },
+      { syn: 'turtle.forward(80) / right(90)', ins: 'turtle.forward(80)', def: 'Draws lines & shapes directly on the Output Screen (click 🖥 Screen).' }
+    ];
+
+    let scale = 1, speed = 320, mode = 'manual', running = false, paused = false, skipIO = false, execId = 0;
+    let pc = 0, lines = [], program = null, env = {}, files = {}, loopStack = [], trace = [], inputResolver = null;
+    let showGrid = false;
+
+    const codeTa = document.getElementById('codeTextarea');
+    const lineNums = document.getElementById('lineNumbers');
+    const overlay = document.getElementById('manualLineOverlay');
+    const canvas = document.getElementById('outputCanvas');
+    const ctx = canvas.getContext('2d');
+    const turtleState = { x: 240, y: 180, angle: 0, penDown: true, color: '#ffffff', size: 2, bg: '#111113' };
+
+    function resetScreen() {
+      turtleState.x = canvas.width / 2; turtleState.y = canvas.height / 2;
+      turtleState.angle = 0; turtleState.penDown = true; turtleState.color = '#ffffff'; turtleState.size = 2;
+      ctx.fillStyle = turtleState.bg;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (showGrid) {
+        ctx.strokeStyle = '#222226'; ctx.lineWidth = 1;
+        for (let x = 0; x <= canvas.width; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
+        for (let y = 0; y <= canvas.height; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
+      }
+    }
+
+    function openScreenIfNeeded() {
+      if (!document.body.classList.contains('screen-open')) {
+        document.body.classList.add('screen-open');
+        document.getElementById('btnToggleScreen').classList.add('active-toggle');
+      }
+    }
+
+    document.getElementById('btnToggleScreen').addEventListener('click', () => {
+      document.body.classList.toggle('screen-open');
+      document.getElementById('btnToggleScreen').classList.toggle('active-toggle');
+    });
+    document.getElementById('btnCloseScreen').addEventListen=> {
+        const ind = l.match(/^(\s*)/)[1];
+        let t = l.trim();
+        if (!t) return '';
+        if (t.startsWith('#')) return ind + '// ' + t.slice(1).trim();
+        t = t.replace(/^print\((.*)\)$/, 'OUTPUT $1')
+             .replace(/^([a-zA-Z_]\w*)\s*=\s*input\(.*\)$/, 'INPUT $1')
+             .replace(/^if\s+(.+):$/, 'IF $1 THEN')
+             .replace(/^elif\s+(.+):$/, 'ELSEIF $1 THEN')
+             .replace(/^else:$/, 'ELSE')
+             .replace(/^while\s+(.+):$/, 'WHILE $1 DO')
+             .replace(/^for\s+([a-zA-Z_]\w*)\s+in\s+range\(([^)]+)\):$/, 'FOR $1 <- $2')
+             .replace(/^def\s+(.+):$/, 'FUNCTION $1')
+             .replace(/^return\s+(.+)$/, 'RETURN $1')
+             .replace(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/, '$1 <- $2');
+        return ind + t;
+      }).join('\n');
+    }
+
+    function compilePython(lines) {
+      const jumpMap = {}, funcs = {}, stack = [];
+      const closeBlocks = (curIndent, endLine, isElifOrElse = false) => {
+        while (stack.length) {
+          const top = stack[stack.length - 1];
+          if (isElifOrElse && top.type === 'IF' && curIndent === top.indent) break;
+          if (curIndent <= top.indent) {
+            stack.pop();
+            if (top.type === 'IF') {
+              const chain = [...top.branches, ...(top.elsePC !== null ? [top.elsePC] : []), endLine];
+              for (let k = 0; k < chain.length - 1; k++) jumpMap[chain[k]] = { nextOnFalse: chain[k + 1], endPC: endLine };
+            } else if (top.type === 'DEF') {
+              funcs[top.name] = { ...top, endPC: endLine };
+              jumpMap[top.headerPC] = { endPC: endLine };
+            } else {
+              jumpMap[top.headerPC] = { endPC: endLine };
+              jumpMap[endLine - 1] = jumpMap[endLine - 1] || {};
+            }
+          } else break;
+        }
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const t = lines[i].trim();
+        if (!t || t.startsWith('#')) continue;
+        const ind = getIndent(lines[i]);
+        const isBranch = /^(elif\b|else\s*:)/.test(t);
+        closeBlocks(ind, i, isBranch);
+
+        if (/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/.test(t)) {
+          const [, name, ps] = t.match(/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/);
+          stack.push({ type: 'DEF', indent: ind, headerPC: i, name, params: ps.split(',').map(s => s.trim()).filter(Boolean) });
+        } else if (/^if\s+(.+):$/.test(t)) {
+          stack.push({ type: 'IF', indent: ind, branches: [i], elsePC: null });
+        } else if (/^elif\s+(.+):$/.test(t)) {
+          const top = stack[stack.length - 1];
+          if (!top || top.type !== 'IF') throw new Error(`Line ${i + 1}: elif without matching if`);
+          top.branches.push(i);
+        } else if (/^else\s*:$/.test(t)) {
+          const top = stack[stack.length - 1];
+          if (!top || top.type !== 'IF') throw new Error(`Line ${i + 1}: else without matching if`);
+          top.elsePC = i;
+        } else if (/^(for|while)\s+(.+):$/.test(t)) {
+          stack.push({ type: 'LOOP', indent: ind, headerPC: i });
+        } else if (/^with\s+open\((.+)\)\s+as\s+([a-zA-Z_]\w*)\s*:/.test(t)) {
+          stack.push({ type: 'WITH', indent: ind, headerPC: i });
+        }
+      }
+      closeBlocks(-1, lines.length, false);
+      return { jumpMap, funcs };
+    }
+
+    const PY_BUILTINS = {
+      len: x => Array.isArray(x) || typeof x === 'string' ? x.length : Object.keys(x).length,
+      int: x => Math.trunc(Number(x)),
+      float: x => Number(x),
+      str: x => String(x),
+      bool: x => Boolean(x),
+      abs: x => Math.abs(x),
+      round: (x, d = 0) => Number(Number(x).toFixed(d)),
+      min: (...a) => Math.min(...(Array.isArray(a[0]) ? a[0] : a)),
+      max: (...a) => Math.max(...(Array.isArray(a[0]) ? a[0] : a)),
+      sum: a => a.reduce((s, v) => s + Number(v), 0),
+      range: (a, b, s = 1) => {
+        const res = [];
+        const start = b === undefined ? 0 : a, stop = b === undefined ? a : b;
+        for (let i = start; s > 0 ? i < stop : i > stop; i += s) res.push(i);
+        return res;
+      },
+      sorted: a => [...a].sort((x, y) => x - y),
+      type: x => Array.isArray(x) ? "<class 'list'>" : typeof x === 'number' ? (Number.isInteger(x) ? "<class 'int'>" : "<class 'float'>") : typeof x === 'boolean' ? "<class 'bool'>" : typeof x === 'string' ? "<class 'str'>" : "<class 'dict'>",
+      __fstr: (parts) => parts.join(''),
+      __in: (a, b) => Array.isArray(b) ? b.includes(a) : (typeof b === 'string' ? b.includes(a) : Object.prototype.hasOwnProperty.call(b, a))
+    };
+
+    const PY_TURTLE = {
+      color: (c) => { turtleState.color = c; },
+      pensize: (w) => { turtleState.size = Number(w); },
+      bgcolor: (c) => { turtleState.bg = c; resetScreen(); },
+      penup: () => { turtleState.penDown = false; },
+      pendown: () => { turtleState.penDown = true; },
+      forward: (d) => {
+        openScreenIfNeeded();
+        const rad = turtleState.angle * Math.PI / 180;
+        const nx = turtleState.x + Math.cos(rad) * Number(d), ny = turtleState.y + Math.sin(rad) * Number(d);
+        if (turtleState.penDown) {
+          ctx.strokeStyle = turtleState.color; ctx.lineWidth = turtleState.size; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(turtleState.x, turtleState.y); ctx.lineTo(nx, ny); ctx.stroke();
+        }
+        turtleState.x = nx; turtleState.y = ny;
+      },
+      backward: (d) => PY_TURTLE.forward(-Number(d)),
+      right: (deg) => { turtleState.angle += Number(deg); },
+      left: (deg) => { turtleState.angle -= Number(deg); },
+      goto: (x, y) => {
+        openScreenIfNeeded();
+        const nx = canvas.width / 2 + Number(x), ny = canvas.height / 2 - Number(y);
+        if (turtleState.penDown) {
+          ctx.strokeStyle = turtleState.color; ctx.lineWidth = turtleState.size;
+          ctx.beginPath(); ctx.moveTo(turtleState.x, turtleState.y); ctx.lineTo(nx, ny); ctx.stroke();
+        }
+        turtleState.x = nx; turtleState.y = ny;
+      },
+      circle: (r) => {
+        openScreenIfNeeded();
+        ctx.strokeStyle = turtleState.color; ctx.lineWidth = turtleState.size;
+        ctx.beginPath(); ctx.arc(turtleState.x, turtleState.y, Number(r), 0, Math.PI * 2); ctx.stroke();
+      }
+    };
+
+    function evalPyExpr(exprStr, scope) {
+      let s = exprStr.trim();
+      // Convert Python f-strings f"...{var}..."
+      s = s.replace(/f(["'])(.*?)\1/g, (_, q, body) => {
+        const escaped = body.replace(/`/g, '\\`').replace(/\{([^}]+)\}/g, '${$1}');
+        return '`' + escaped + '`';
+      });
+      s = s.replace(/\bTrue\b/g, 'true').replace(/\bFalse\b/g, 'false').replace(/\bNone\b/g, 'null')
+           .replace(/\band\b/g, '&&').replace(/\bor\b/g, '||').replace(/\bnot\s+/g, '!')
+           .replace(/\/\//g, '/').replace(/\b([a-zA-Z_]\w*)\s+in\s+([a-zA-Z_]\w*)/g, '__B.__in($1, $2)');
+
+      // Python negative indexing/method shims via scope
+      const ctxScope = { ...PY_BUILTINS, turtle: PY_TURTLE, math: Math, ...scope };
+      for (const fname of Object.keys(program.funcs)) {
+        ctxScope[fname] = (...args) => runPyFunctionSync(program.funcs[fname], args);
+      }
+
+      const hadFloorDiv = exprStr.includes('//');
+      const keys = Object.keys(ctxScope);
+      const vals = keys.map(k => ctxScope[k]);
+      // Map python string helpers on String.prototype locally if needed
+      const fn = new Function('__B', ...keys, `"use strict"; return (${s});`);
+      const res = fn(PY_BUILTINS, ...vals);
+      return hadFloorDiv && typeof res === 'number' ? Math.trunc(res) : res;
+    }
+
+    function runPyFunctionSync(fnDef, args) {
+      const saved = { ...env };
+      fnDef.params.forEach((p, idx) => { env[p] = args[idx]; });
+      let lpc = fnDef.headerPC + 1, steps = 0, ret = null;
+      while (lpc < fnDef.endPC && steps++ < 4000) {
+        const t = lines[lpc].trim();
+        if (!t || t.startsWith('#')) { lpc++; continue; }
+        if (/^return\s+(.+)$/.test(t)) { ret = evalPyExpr(t.match(/^return\s+(.+)$/)[1], env); break; }
+        if (/^if\s+(.+):$/.test(t)) { lpc = evalPyExpr(t.match(/^if\s+(.+):$/)[1], env) ? lpc + 1 : program.jumpMap[lpc].nextOnFalse; continue; }
+        if (/^(elif|else)/.test(t)) { lpc = program.jumpMap[lpc].endPC; continue; }
+        if (/^([a-zA-Z_]\w*)\s*=\s*(.+)$/.test(t)) {
+          const [, k, v] = t.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+          env[k] = evalPyExpr(v, env);
+        }
+        lpc++;
+      }
+      env = saved;
+      return ret;
+    }
+
+    function logOut(txt, cls = '') {
+      const d = document.createElement('div');
+      if (cls) d.className = cls;
+      d.textContent = txt;
+      document.getElementById('consoleOutput').appendChild(d);
+      document.getElementById('consoleOutput').scrollTop = 999999;
+    }
+
+    function waitInput(promptText, id) {
+      if (promptText) logOut(promptText);
+      return new Promise((res, rej) => {
+        inputResolver = v => id === execId ? res(v) : rej(new Error('ABORT'));
+        const inp = document.getElementById('consoleInput');
+        inp.disabled = false; inp.placeholder = promptText || 'Enter value...';
+        document.getElementById('btnSubmitInput').disabled = false;
+        document.getElementById('statusBadge').textContent = 'INPUT';
+        document.getElementById('statusBadge').className = 'status-badge waiting';
+        inp.focus();
+      });
+    }
+
+    document.getElementById('btnSubmitInput').onclick = () => {
+      if (!inputResolver) return;
+      const inp = document.getElementById('consoleInput');
+      const v = inp.value; inp.value = ''; inp.disabled = true;
+      document.getElementById('btnSubmitInput').disabled = true;
+      logOut('>>> ' + v, 'out-echo');
+      const r = inputResolver; inputResolver = null; r(v);
+    };
+    document.getElementById('consoleInput').onkeydown = e => { if (e.key === 'Enter') document.getElementById('btnSubmitInput').click(); };
+
+    async function stepNext(id) {
+      if (!program) { lines = codeTa.value.split('\n'); program = compilePython(lines); }
+      while (loopStack.length && pc >= loopStack[loopStack.length - 1].endPC) {
+        const top = loopStack[loopStack.length - 1];
+        if (top.kind === 'FOR') {
+          top.idx++;
+          if (top.idx < top.items.length) { env[top.varName] = top.items[top.idx]; pc = top.headerPC + 1; break; }
+          else { loopStack.pop(); }
+        } else if (top.kind === 'WHILE') {
+          if (evalPyExpr(top.cond, env)) { pc = top.headerPC + 1; break; }
+          else { loopStack.pop(); }
+        }
+      }
+
+      if (pc >= lines.length) {
+        logOut('— Execution finished —', 'out-info');
+        running = false; paused = false; document.getElementById('statusBadge').textContent = 'FINISHED';
+        document.getElementById('btnRun').textContent = '▶ Run';
+        updateHighlights(-1); return false;
+      }
+
+      const cur = pc, t = lines[cur].trim();
+      updateHighlights(cur);
+      if (!t || t.startsWith('#') || /^import\s+/.test(t)) { pc++; return { io: false }; }
+      if (/^def\s+/.test(t)) { pc = program.jumpMap[cur].endPC; return { io: false }; }
+
+      let isIO = false, outStr = '', chg = '';
+
+      if (/^([a-zA-Z_]\w*)\s*=\s*(?:(int|float)\(\s*)?input\(([^)]*)\)\s*\)?$/.test(t)) {
+        isIO = true;
+        const [, vName, castFn, pExpr] = t.match(/^([a-zA-Z_]\w*)\s*=\s*(?:(int|float)\(\s*)?input\(([^)]*)\)\s*\)?$/);
+        const prompt = pExpr.trim() ? String(evalPyExpr(pExpr, env)) : '';
+        let val = await waitInput(prompt, id);
+        if (castFn === 'int') val = parseInt(val, 10) || 0;
+        else if (castFn === 'float') val = parseFloat(val) || 0;
+        env[vName] = val; chg = `${vName}=${JSON.stringify(val)}`;
+        pc++;
+      } else if (/^print\((.*)\)$/.test(t)) {
+        isIO = true;
+        const inner = t.match(/^print\((.*)\)$/)[1];
+        const parts = inner.trim() ? evalPyExpr(`[${inner}]`, env) : [''];
+        outStr = parts.map(p => typeof p === 'object' ? JSON.stringify(p) : String(p)).join(' ');
+        logOut(outStr);
+        pc++;
+      } else if (/^if\s+(.+):$/.test(t)) {
+        const cond = Boolean(evalPyExpr(t.match(/^if\s+(.+):$/)[1], env));
+        chg = `if -> ${cond}`;
+        pc = cond ? cur + 1 : program.jumpMap[cur].nextOnFalse;
+      } else if (/^(elif|else)/.test(t)) {
+        pc = program.jumpMap[cur].endPC;
+      } else if (/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/.test(t)) {
+        const [, varName, iterExpr] = t.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/);
+        const rawIter = evalPyExpr(iterExpr, env);
+        const items = typeof rawIter === 'string' ? rawIter.split('') : (Array.isArray(rawIter) ? rawIter : Object.keys(rawIter));
+        const endPC = program.jumpMap[cur].endPC;
+        if (items.length > 0) {
+          env[varName] = items[0]; chg = `${varName}=${JSON.stringify(items[0])}`;
+          loopStack.push({ kind: 'FOR', varName, items, idx: 0, headerPC: cur, endPC });
+          pc = cur + 1;
+        } else pc = endPC;
+      } else if (/^while\s+(.+):$/.test(t)) {
+        const condExpr = t.match(/^while\s+(.+):$/)[1];
+        const endPC = program.jumpMap[cur].endPC;
+        if (evalPyExpr(condExpr, env)) {
+          loopStack.push({ kind: 'WHILE', cond: condExpr, headerPC: cur, endPC });
+          pc = cur + 1;
+        } else pc = endPC;
+      } else if (/^break$/.test(t)) {
+        const top = loopStack.pop();
+        pc = top ? top.endPC : cur + 1;
+      } else if (/^([a-zA-Z_]\w*)\.append\((.+)\)$/.test(t)) {
+        const [, arrName, valExpr] = t.match(/^([a-zA-Z_]\w*)\.append\((.+)\)$/);
+        const val = evalPyExpr(valExpr, env);
+        env[arrName].push(val); chg = `${arrName}.append(${JSON.stringify(val)})`;
+        pc++;
+      } else if (/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(\+=|-=|=)\s*(.+)$/.test(t)) {
+        const [, objName, keyExpr, op, valExpr] = t.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(\+=|-=|=)\s*(.+)$/);
+        const key = evalPyExpr(keyExpr, env), val = evalPyExpr(valExpr, env);
+        if (op === '+=') env[objName][key] = (env[objName][key] || 0) + val;
+        else if (op === '-=') env[objName][key] = (env[objName][key] || 0) - val;
+        else env[objName][key] = val;
+        chg = `${objName}[${JSON.stringify(key)}]=${JSON.stringify(env[objName][key])}`;
+        pc++;
+      } else if (/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|\/\/=|%=|=)\s*(.+)$/.test(t)) {
+        const [, varName, op, rhs] = t.match(/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|\/\/=|%=|=)\s*(.+)$/);
+        const val = evalPyExpr(rhs, env);
+        if (op === '=') env[varName] = val;
+        else if (op === '+=') env[varName] += val;
+        else if (op === '-=') env[varName] -= val;
+        else if (op === '*=') env[varName] *= val;
+        else if (op === '/=') env[varName] /= val;
+        else if (op === '//=') env[varName] = Math.trunc(env[varName] / val);
+        else if (op === '%=') env[varName] %= val;
+        chg = `${varName}=${JSON.stringify(env[varName])}`;
+        pc++;
+      } else if (/^turtle\./.test(t)) {
+        isIO = true;
+        evalPyExpr(t, env);
+        chg = t;
+        pc++;
+      } else {
+        evalPyExpr(t, env);
+        pc++;
+      }
+
+      trace.push({ line: cur + 1, code: t, chg, out: outStr });
+      renderInspectors();
+      return { io: isIO };
+    }
+
+    function renderInspectors() {
+      const memKeys = Object.keys(env);
+      document.getElementById('memBody').innerHTML = memKeys.length ? memKeys.map(k => {
+        const v = env[k], tp = Array.isArray(v) ? 'list' : (v && typeof v === 'object' ? 'dict' : typeof v === 'number' ? (Number.isInteger(v) ? 'int' : 'float') : typeof v === 'boolean' ? 'bool' : 'str');
+        return `<tr><td style="font-weight:600">${k}</td><td style="color:#a78bfa">${tp}</td><td>${JSON.stringify(v)}</td></tr>`;
+      }).join('') : '<tr><td colspan="3" style="text-align:center;color:#666;">Empty</td></tr>';
+
+      const cols = memKeys.filter(k => typeof env[k] === 'object' && env[k] !== null);
+      document.getElementById('collectionsBody').innerHTML = cols.length ? cols.map(k => {
+        const rows = Array.isArray(env[k]) ? env[k].map((v, i) => `<tr><td>[${i}]</td><td>${JSON.stringify(v)}</td></tr>`).join('')
+          : Object.entries(env[k]).map(([ek, ev]) => `<tr><td>${JSON.stringify(ek)}</td><td>${JSON.stringify(ev)}</td></tr>`).join('');
+        return `<div style="margin-bottom:10px;"><strong style="font-size:11px;color:#a78bfa">${k}</strong><table class="data-table"><thead><tr><th>Key/Idx</th><th>Value</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      }).join('') : '<div style="text-align:center;color:#666;padding:12px;">No lists or dicts yet</div>';
+
+      document.getElementById('traceBody').innerHTML = trace.slice(-50).map(r => `<tr><td>${r.line}</td><td>${r.code}</td><td style="color:#fbbf24">${r.chg}</td><td style="color:#34d399">${r.out}</td></tr>`).join('');
+      document.getElementById('pseudoView').textContent = toPseudocode(codeTa.value);
+    }
+
+    function updateHighlights(idx) {
+      const total = Math.max(1, codeTa.value.split('\n').length);
+      lineNums.innerHTML = Array.from({ length: total }, (_, i) => `<div class="ln-line">${i === idx ? '<b style="color:#fff">▶ ' + (i + 1) + '</b>' : i + 1}</div>`).join('');
+      if (idx >= 0) {
+        const lh = Math.round(20 * scale);
+        overlay.className = 'manual-line-overlay exec-line';
+        overlay.style.top = `${10 + idx * lh - codeTa.scrollTop}px`;
+      } else overlay.className = 'manual-line-overlay';
+    }
+
+    async function runLoop(id) {
+      while (running && !paused && id === execId) {
+        try {
+          const r = await stepNext(id);
+          if (!r) break;
+          if (skipIO && r.io) { paused = true; skipIO = false; document.getElementById('statusBadge').textContent = 'PAUSED (I/O)'; document.getElementById('btnRun').textContent = '▶ Resume'; break; }
+          if (!skipIO) await new Promise(res => setTimeout(res, Math.max(10, 610 - speed)));
+        } catch (err) {
+          if (err.message !== 'ABORT') { logOut(`Error (Line ${pc + 1}): ${err.message}`, 'out-err'); document.getElementById('statusBadge').textContent = 'ERROR'; document.getElementById('statusBadge').className = 'status-badge error'; }
+          running = false; paused = false; document.getElementById('btnRun').textContent = '▶ Run'; break;
+        }
+      }
+    }
+
+    function resetAll(clearCon = false) {
+      execId++; running = false; paused = false; skipIO = false; pc = 0; program = null; env = {}; loopStack = []; trace = []; inputResolver = null;
+      if (clearCon) document.getElementById('consoleOutput').innerHTML = '';
+      document.getElementById('consoleInput').disabled = true; document.getElementById('btnSubmitInput').disabled = true;
+      document.getElementById('statusBadge').textContent = 'READY'; document.getElementById('statusBadge').className = 'status-badge';
+      document.getElementById('btnRun').textContent = '▶ Run';
+      resetScreen(); updateHighlights(-1); renderInspectors();
+    }
+
+    document.getElementById('btnRun').onclick = () => {
+      if (running && !paused) { paused = true; document.getElementById('statusBadge').textContent = 'PAUSED'; document.getElementById('btnRun').textContent = '▶ Resume'; return; }
+      if (running && paused) { paused = false; document.getElementById('statusBadge').textContent = 'RUNNING'; document.getElementById('btnRun').textContent = '⏸ Pause'; runLoop(execId); return; }
+      resetAll(false); running = true; paused = false; document.getElementById('statusBadge').textContent = 'RUNNING'; document.getElementById('btnRun').textContent = '⏸ Pause'; runLoop(execId);
+    };
+    document.getElementById('btnStep').onclick = async () => {
+      if (!running) { resetAll(false); running = true; paused = true; }
+      document.getElementById('statusBadge').textContent = 'STEP';
+      try { await stepNext(execId); } catch (e) { logOut(e.message, 'out-err'); }
+    };
+    document.getElementById('btnSkipIO').onclick = () => { skipIO = true; if (!running || paused) { paused = false; if (!running) { resetAll(false); running = true; } document.getElementById('btnRun').textContent = '⏸ Pause'; runLoop(execId); } };
+    document.getElementById('btnReset').onclick = () => resetAll(true);
+    document.getElementById('btnClear').onclick = () => { codeTa.value = ''; resetAll(false); };
+    document.getElementById('btnFormatCode').onclick = () => { codeTa.value = formatPython(codeTa.value); renderInspectors(); updateHighlights(-1); };
+    document.getElementById('speedSlider').oninput = e => speed = Number(e.target.value);
+
+    // Block vs Manual toggle
+    function renderBlocks() {
+      const st = document.getElementById('logicStack');
+      st.innerHTML = '';
+      codeTa.value.split('\n').forEach((l, i) => {
+        if (!l.trim()) return;
+        const ind = Math.min(4, Math.floor(getIndent(l) / 4));
+        const d = document.createElement('div');
+        d.className = `stack-block indent-${ind}`;
+        d.innerHTML = `<span style="color:#555;font-size:10px;min-width:18px;">${i + 1}</span><input value="${l.trim().replace(/"/g, '&quot;')}" />`;
+        d.querySelector('input').oninput = e => {
+          const all = Array.from(st.querySelectorAll('.stack-block'));
+          codeTa.value = all.map(b => '    '.repeat(Number((b.className.match(/indent-(\d)/) || [0,0])[1])) + b.querySelector('input').value).join('\n');
+          renderInspectors();
+        };
+        st.appendChild(d);
+      });
+    }
+    document.getElementById('btnSwitchBlocks').onclick = () => { mode = 'block'; document.getElementById('textEditorWrap').style.display = 'none'; document.getElementById('blockEditorWrap').classList.add('active'); document.getElementById('btnSwitchBlocks').classList.add('active-toggle'); document.getElementById('btnSwitchManual').classList.remove('active-toggle'); renderBlocks(); };
+    document.getElementById('btnSwitchManual').onclick = () => { mode = 'manual'; document.getElementById('textEditorWrap').style.display = 'flex'; document.getElementById('blockEditorWrap').classList.remove('active'); document.getElementById('btnSwitchManual').classList.add('active-toggle'); document.getElementById('btnSwitchBlocks').classList.remove('active-toggle'); };
+
+    // Panels & Focus Mode
+    document.getElementById('btnTogglePalette').onclick = () => document.getElementById('blockPalette').classList.toggle('collapsed');
+    document.getElementById('btnHidePalette').onclick = () => document.getElementById('blockPalette').classList.add('collapsed');
+    document.getElementById('btnToggleInspectors').onclick = () => { document.getElementById('rightDock').classList.remove('collapsed'); document.getElementById('inspectorSection').classList.toggle('collapsed'); };
+    document.getElementById('btnHideInspectors').onclick = () => document.getElementById('rightDock').classList.add('collapsed');
+    document.getElementById('btnToggleCatalog').onclick = () => { document.getElementById('rightDock').classList.remove('collapsed'); document.getElementById('catalogSection').classList.toggle('collapsed'); };
+    document.getElementById('btnHideCatalog').onclick = () => document.getElementById('catalogSection').classList.add('collapsed');
+    document.getElementById('btnFocus').onclick = e => { document.body.classList.toggle('focus-mode'); e.target.classList.toggle('active-toggle'); };
+
+    document.querySelectorAll('.tab-btn').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.tab-btn, .tab-content').forEach(x => x.classList.remove('active'));
+      b.classList.add('active'); document.getElementById(b.dataset.tab).classList.add('active');
+    });
+
+    // Display Resizers
+    function setScale(d) { scale = Math.max(0.8, Math.min(1.5, Number((scale + d).toFixed(2)))); document.documentElement.style.setProperty('--display-scale', scale); document.documentElement.style.setProperty('--code-line', Math.round(20 * scale) + 'px'); updateHighlights(-1); }
+    document.getElementById('btnZoomOut').onclick = () => setScale(-0.1);
+    document.getElementById('btnZoomIn').onclick = () => setScale(0.1);
+
+    // Palette & Catalog population
+    document.querySelectorAll('.palette-item').forEach(item => {
+      item.onclick = () => { codeTa.value += (codeTa.value ? '\n' : '') + item.dataset.code; if (mode === 'block') renderBlocks(); renderInspectors(); updateHighlights(-1); };
+    });
+
+    function renderCatalog(q = '') {
+      document.getElementById('catalogBody').innerHTML = PY_CATALOG.filter(c => !q || c.syn.toLowerCase().includes(q) || c.def.toLowerCase().includes(q)).map(c =>
+        `<div class="catalog-item"><div class="catalog-syntax">${c.syn}</div><div class="catalog-desc">${c.def}</div><button class="btn" style="align-self:flex-start;height:24px" onclick="codeTa.value+=(codeTa.value?'\\n':'')+\`${c.ins}\`;renderInspectors();">+ Insert</button></div>`
+      ).join('');
+    }
+    document.getElementById('catSearch').oninput = e => renderCatalog(e.target.value);
+
+    // Presets & File Import/Export
+    document.getElementById('presetMenuContent').innerHTML = PRESETS.map(p => `<button data-id="${p.id}">${p.name}</button>`).join('');
+    document.querySelectorAll('#presetMenuContent button').forEach(b => b.onclick = () => {
+      const p = PRESETS.find(x => x.id === b.dataset.id);
+      codeTa.value = p.code; resetAll(true); if (mode === 'block') renderBlocks();
+      document.getElementById('presetDropdown').classList.remove('show');
+    });
+    document.getElementById('btnPresetMenu').onclick = e => {
+      e.stopPropagation();
+      const r = e.target.getBoundingClientRect();
+      const mc = document.getElementById('presetMenuContent');
+      mc.style.top = (r.bottom + 4) + 'px'; mc.style.left = r.left + 'px';
+      document.getElementById('presetDropdown').classList.toggle('show');
+    };
+    document.getElementById('btnFileMenu').onclick = e => {
+      e.stopPropagation();
+      const r = e.target.getBoundingClientRect();
+      const mc = document.getElementById('fileMenuContent');
+      mc.style.top = (r.bottom + 4) + 'px'; mc.style.left = Math.max(8, r.right - 190) + 'px';
+      document.getElementById('fileDropdown').classList.toggle('show');
+    };
+    window.addEventListener('click', () => { document.getElementById('presetDropdown').classList.remove('show'); document.getElementById('fileDropdown').classList.remove('show'); });
+
+    document.getElementById('btnImport').onclick = () => document.getElementById('fileImporter').click();
+    document.getElementById('fileImporter').onchange = e => {
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = ev => { codeTa.value = ev.target.result; resetAll(false); }; rd.readAsText(f);
+    };
+    const dl = (txt, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt])); a.download = name; a.click(); };
+    document.getElementById('btnExportPy').onclick = () => dl(codeTa.value, 'script.py');
+    document.getElementById('btnExportTxt').onclick = () => dl(codeTa.value, 'script.txt');
+
+    codeTa.oninput = () => { updateHighlights(-1); renderInspectors(); };
+    codeTa.onscroll = () => { lineNums.scrollTop = codeTa.scrollTop; updateHighlights(-1); };
+    codeTa.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); const s = codeTa.selectionStart; codeTa.value = codeTa.value.slice(0, s) + '    ' + codeTa.value.slice(codeTa.selectionEnd); codeTa.selectionStart = codeTa.selectionEnd = s + 4; } };
+
+    // Init
+    codeTa.value = PRESETS[0].code;
+    resetScreen();
+    renderCatalog();
+    renderInspectors();
+    updateHighlights(-1);
+  </script>
+</body>
+</html>
