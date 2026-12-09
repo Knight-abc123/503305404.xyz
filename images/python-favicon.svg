@@ -6,8 +6,7 @@
   <path d="M 377 160 L 457 256 L 377 352" fill="none" stroke="#ffffff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
   <!-- Minimalist B&W Python Logo Center -->
   <g transform="translate(156, 156) scale(8.33)">
-    <path fill="#ffffff" stroke="#000000" stroke-width="0.3" fill-rule="evenodd" d="M11.914 0C5.82 0 6.2 2.642 6.2 2.642l.008 2.738h5.814v.821H3.898S0 5.758 0 1" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Lexend+Giga:wght@400;500;600;700&family=Lexend+Mega:wght@700&display=swap" rel="stylesheet">
+    <path fill="#ffffff" stroke="#000000" stroke-width="0.3" fill-rule="evenodd" d="M11.914 0C5.82 0 6.2 2.642 6.2 2.642l.008 2.738h5.814v.821H3.898S0 5.758 0 11.907c0 6.147 3.403 5.93 3.403 5.93h2.03v-2.853s-.11-3.402 3.35-3.402h5.765s3.24.052 3.24-3.131V1.432S18.28 0 11.914 0zm-3.206 1.84a1.045 1.045 0 1 1 0 2.093no:wght@400;500;600&family=Lexend+Giga:wght@400;500;600;700&family=Lexend+Mega:wght@700&display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-dark: #121212; --bg-panel: #18181b; --bg-card: #202024;
@@ -97,7 +96,7 @@
     .palette-item:hover { background: #27272b; border-color: #444; }
     .palette-add-btn { width: 22px; height: 22px; border-radius: 4px; border: 1px solid var(--border); background: #18181b; color: #fff; font-weight: 700; cursor: pointer; }
 
-    /* CSS GRID FOR OUTPUT SCREEN SPECIFICATION */
+    /* OUTPUT SCREEN LAYOUT SPECIFICATION */
     .center-workspace {
       flex: 1; min-width: 0; min-height: 0; background: var(--bg-dark);
       display: grid;
@@ -111,7 +110,7 @@
     #consoleResizer { grid-column: 1; grid-row: 2; height: 6px; background: #18181b; border-top: 1px solid var(--border); border-bottom: 1px solid #141416; cursor: row-resize; }
     #consolePanel { grid-column: 1; grid-row: 3; background: #0f0f11; display: flex; flex-direction: column; min-width: 0; min-height: 75px; overflow: hidden; }
 
-    /* Normal Mode + Screen Open: Screen is NEXT TO code, ABOVE console */
+    /* 1. Normal mode + Screen OPEN: Screen is NEXT TO code, ABOVE console */
     body.screen-open:not(.focus-mode) .center-workspace {
       grid-template-columns: 1fr auto var(--screen-w);
       grid-template-rows: 1fr auto var(--console-h);
@@ -122,7 +121,7 @@
     body.screen-open:not(.focus-mode) #consoleResizer { grid-column: 1 / 4; grid-row: 2; }
     body.screen-open:not(.focus-mode) #consolePanel { grid-column: 1 / 4; grid-row: 3; }
 
-    /* Focus Mode */
+    /* 2. Focus Mode */
     @media (min-width: 861px) {
       body.focus-mode .block-palette-panel, body.focus-mode .right-dock { display: none !important; }
 
@@ -180,7 +179,7 @@
     .stack-block input { flex: 1; background: #111113; border: 1px solid var(--border); color: #f1f1f1; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); border-radius: 4px; padding: 4px 6px; outline: none; min-width: 60px; }
     .stack-block input:focus { border-color: #fff; }
 
-    /* OUTPUT SCREEN CANVAS */
+    /* SCREEN CANVAS */
     .screen-canvas-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 10px; background: #0c0c0e; overflow: auto; position: relative; }
     #outputCanvas { background: #111113; border: 1px solid var(--border); border-radius: 8px; max-width: 100%; max-height: 100%; object-fit: contain; }
 
@@ -197,15 +196,7 @@
 
     /* INSPECTORS & CATALOG */
     .tab-bar { display: flex; background: #141416; border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; }
-    .tab-btn { padding: 8px 10px; background: transparent; border: none; color: var(--text-muted); font-size: 10.5px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; }
-    .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.08); }
-    .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
-    .tab-content.active { display: flex; }
-    .inspector-table-wrap { flex: 1; overflow: auto; padding: 8px; }
-    table.data-table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: calc(11px * var(--display-scale)); }
-    table.data-table th, table.data-table td { border: 1px solid var(--border); padding: 6px 8px; text-align: left; }
-    table.data-table th { background: #1f1f23; position: sticky; top: 0; font-family: 'Lexend Giga', sans-serif; font-size: 10px; }
-    .readonly-code-view { flex: 1; background: #0f0f11; padding: 10px; font-family: 'JetBrains Mono', monospace; font-size: calc(12px * var(--display-scale)); overflow: auto; white-space: pre; }
+    .tab-btn { pae; font-size: calc(12px * var(--display-scale)); overflow: auto; white-space: pre; }
     .catalog-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .catalog-item { background: #1b1b1f; border: 1px solid var(--border); border-left: 3px solid #fff; border-radius: 6px; padding: 9px; display: flex; flex-direction: column; gap: 5px; }
     .catalog-syntax { font-family: 'JetBrains Mono', monospace; color: #60a5fa; font-weight: 600; font-size: 11.5px; }
@@ -275,7 +266,10 @@
 
   <div class="app-workspace">
     <aside class="block-palette-panel" id="blockPalette">
-      <div class="panel-top-header"><span>Python 3 Palette</sp-btn">+</button></div></div>
+      <div class="panel-top-header"><span>Python 3 Palette</span><button class="btn btn-icon" id="btnHidePalette" style="height:22px;">◀</button></div>
+      <div class="palette-group" style="color:var(--color-comment)"><div class="palette-group-title">Comments</div><div class="palette-item" data-code="# comment"><span># ...</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group" style="color:var(--color-var)"><div class="palette-group-title">Variables</div><div class="palette-item" data-code="x = 0"><span>x = ...</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="x += 1"><span>x += ...</span><button class="palette-add-btn">+</button></div></div>
+      <div class="palette-group" style="color:var(--color-io)"><div class="palette-group-title">Input / Output</div><div class="palette-item" data-code='print("Hello")'><span>print(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='name = input("Enter: ")'><span>input(...)</span><button class="palette-add-btn">+</button></div></div>
       <div class="palette-group" style="color:var(--color-sel)"><div class="palette-group-title">Conditionals</div><div class="palette-item" data-code="if x > 0:"><span>if ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="elif x == 0:"><span>elif ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="else:"><span>else:</span><button class="palette-add-btn">+</button></div></div>
       <div class="palette-group" style="color:var(--color-iter)"><div class="palette-group-title">Loops</div><div class="palette-item" data-code="for i in range(1, 6):"><span>for i in range(...):</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="while count > 0:"><span>while ...:</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="break"><span>break</span><button class="palette-add-btn">+</button></div></div>
       <div class="palette-group" style="color:var(--color-arr)"><div class="palette-group-title">Lists & Dicts</div><div class="palette-item" data-code="items = [1, 2, 3]"><span>items = [...]</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code="items.append(4)"><span>.append(...)</span><button class="palette-add-btn">+</button></div><div class="palette-item" data-code='data = {"key": "val"}'><span>data = {...}</span><button class="palette-add-btn">+</button></div></div>
@@ -433,34 +427,7 @@
     document.getElementById('btnClearScreen').addEventListener('click', resetScreen);
     document.getElementById('btnToggleGrid').addEventListener('click', (e) => { showGrid = !showGrid; e.target.classList.toggle('active-toggle', showGrid); resetScreen(); });
 
-    function getIndent(line) { return (line.match(/^(\s*)/) || ['',''])[1].length; }
-
-    function formatPython(txt) {
-      const raw = txt.split('\n');
-      let indent = 0;
-      const out = [];
-      for (const r of raw) {
-        const t = r.trim();
-        if (!t) { out.push(''); continue; }
-        if (/^(elif\b|else\b|except\b|finally\b)/.test(t)) indent = Math.max(0, indent - 1);
-        out.push('    '.repeat(indent) + t);
-        if (t.endsWith(':') && !t.startsWith('#')) indent++;
-      }
-      return out.join('\n');
-    }
-
-    function toPseudocode(txt) {
-      return txt.split('\n').map(l => {
-        const ind = (l.match(/^(\s*)/) || ['',''])[1];
-        let t = l.trim();
-        if (!t) return '';
-        if (t.startsWith('#')) return ind + '// ' + t.slice(1).trim();
-        t = t.replace(/^print\((.*)\)$/, 'OUTPUT $1')
-             .replace(/^([a-zA-Z_]\w*)\s*=\s*input\(.*\)$/, 'INPUT $1')
-             .replace(/^if\s+(.+):$/, 'IF $1 THEN')
-             .replace(/^elif\s+(.+):$/, 'ELSEIF $1 THEN')
-             .replace(/^else:$/, 'ELSE')
-             .replace(/^while\s+(.+):$/, 'WHILE $1 DO')
+    function getIndent(line) { return (line.match(/^(\s*)/) || ['',''])[1].lengt.+):$/, 'WHILE $1 DO')
              .replace(/^for\s+([a-zA-Z_]\w*)\s+in\s+range\(([^)]+)\):$/, 'FOR $1 <- $2')
              .replace(/^def\s+(.+):$/, 'FUNCTION $1')
              .replace(/^return\s+(.+)$/, 'RETURN $1')
@@ -497,9 +464,9 @@
         const isBranch = /^(elif\b|else\s*:)/.test(t);
         closeBlocks(ind, i, isBranch);
 
-        if (/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/.test(t)) {
-          const [, name, ps] = t.match(/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/);
-          stack.push({ type: 'DEF', indent: ind, headerPC: i, name, params: ps.split(',').map(s => s.trim()).filter(Boolean) });
+        if (/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/) {
+          const m = t.match(/^def\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*:/);
+          stack.push({ type: 'DEF', indent: ind, headerPC: i, name: m[1], params: m[2].split(',').map(s => s.trim()).filter(Boolean) });
         } else if (/^if\s+(.+):$/.test(t)) {
           stack.push({ type: 'IF', indent: ind, branches: [i], elsePC: null });
         } else if (/^elif\s+(.+):$/.test(t)) {
@@ -509,7 +476,32 @@
           const top = stack[stack.length - 1];
           if (top && top.type === 'IF') top.elsePC = i;
         } else if (/^(for|while)\s+(.+):$/.test(t)) {
-          stack.push({ type: 'LOOP', indenludes(a) : Object.prototype.hasOwnProperty.call(b, a))
+          stack.push({ type: 'LOOP', indent: ind, headerPC: i });
+        }
+      }
+      closeBlocks(-1, lines.length, false);
+      return { jumpMap, funcs };
+    }
+
+    const PY_BUILTINS = {
+      len: x => Array.isArray(x) || typeof x === 'string' ? x.length : Object.keys(x).length,
+      int: x => Math.trunc(Number(x)),
+      float: x => Number(x),
+      str: x => String(x),
+      bool: x => Boolean(x),
+      abs: x => Math.abs(x),
+      round: (x, d = 0) => Number(Number(x).toFixed(d)),
+      min: (...a) => Math.min(...(Array.isArray(a[0]) ? a[0] : a)),
+      max: (...a) => Math.max(...(Array.isArray(a[0]) ? a[0] : a)),
+      sum: a => a.reduce((s, v) => s + Number(v), 0),
+      range: (a, b, s = 1) => {
+        const res = [];
+        const start = b === undefined ? 0 : a, stop = b === undefined ? a : b;
+        for (let i = start; s > 0 ? i < stop : i > stop; i += s) res.push(i);
+        return res;
+      },
+      sorted: a => [...a].sort((x, y) => x - y),
+      __in: (a, b) => Array.isArray(b) ? b.includes(a) : (typeof b === 'string' ? b.includes(a) : Object.prototype.hasOwnProperty.call(b, a))
     };
 
     const PY_TURTLE = {
@@ -578,8 +570,8 @@
         if (/^if\s+(.+):$/.test(t)) { lpc = evalPyExpr(t.match(/^if\s+(.+):$/)[1], env) ? lpc + 1 : program.jumpMap[lpc].nextOnFalse; continue; }
         if (/^(elif|else)/.test(t)) { lpc = program.jumpMap[lpc].endPC; continue; }
         if (/^([a-zA-Z_]\w*)\s*=\s*(.+)$/.test(t)) {
-          const [, k, v] = t.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
-          env[k] = evalPyExpr(v, env);
+          const m = t.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+          env[m[1]] = evalPyExpr(m[2], env);
         }
         lpc++;
       }
@@ -648,12 +640,12 @@
 
       if (/^([a-zA-Z_]\w*)\s*=\s*(?:(int|float)\(\s*)?input\(([^)]*)\)\s*\)?$/.test(t)) {
         isIO = true;
-        const [, vName, castFn, pExpr] = t.match(/^([a-zA-Z_]\w*)\s*=\s*(?:(int|float)\(\s*)?input\(([^)]*)\)\s*\)?$/);
-        const prompt = pExpr.trim() ? String(evalPyExpr(pExpr, env)) : '';
+        const m = t.match(/^([a-zA-Z_]\w*)\s*=\s*(?:(int|float)\(\s*)?input\(([^)]*)\)\s*\)?$/);
+        const prompt = m[3].trim() ? String(evalPyExpr(m[3], env)) : '';
         let val = await waitInput(prompt, id);
-        if (castFn === 'int') val = parseInt(val, 10) || 0;
-        else if (castFn === 'float') val = parseFloat(val) || 0;
-        env[vName] = val; chg = `${vName}=${JSON.stringify(val)}`;
+        if (m[2] === 'int') val = parseInt(val, 10) || 0;
+        else if (m[2] === 'float') val = parseFloat(val) || 0;
+        env[m[1]] = val; chg = `${m[1]}=${JSON.stringify(val)}`;
         pc++;
       } else if (/^print\((.*)\)$/.test(t)) {
         isIO = true;
@@ -669,13 +661,13 @@
       } else if (/^(elif|else)/.test(t)) {
         pc = program.jumpMap[cur].endPC;
       } else if (/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/.test(t)) {
-        const [, varName, iterExpr] = t.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/);
-        const rawIter = evalPyExpr(iterExpr, env);
+        const m = t.match(/^for\s+([a-zA-Z_]\w*)\s+in\s+(.+):$/);
+        const rawIter = evalPyExpr(m[2], env);
         const items = typeof rawIter === 'string' ? rawIter.split('') : (Array.isArray(rawIter) ? rawIter : Object.keys(rawIter));
         const endPC = program.jumpMap[cur].endPC;
         if (items.length > 0) {
-          env[varName] = items[0]; chg = `${varName}=${JSON.stringify(items[0])}`;
-          loopStack.push({ kind: 'FOR', varName, items, idx: 0, headerPC: cur, endPC });
+          env[m[1]] = items[0]; chg = `${m[1]}=${JSON.stringify(items[0])}`;
+          loopStack.push({ kind: 'FOR', varName: m[1], items, idx: 0, headerPC: cur, endPC });
           pc = cur + 1;
         } else pc = endPC;
       } else if (/^while\s+(.+):$/.test(t)) {
@@ -689,29 +681,29 @@
         const top = loopStack.pop();
         pc = top ? top.endPC : cur + 1;
       } else if (/^([a-zA-Z_]\w*)\.append\((.+)\)$/.test(t)) {
-        const [, arrName, valExpr] = t.match(/^([a-zA-Z_]\w*)\.append\((.+)\)$/);
-        const val = evalPyExpr(valExpr, env);
-        env[arrName].push(val); chg = `${arrName}.append(${JSON.stringify(val)})`;
+        const m = t.match(/^([a-zA-Z_]\w*)\.append\((.+)\)$/);
+        const val = evalPyExpr(m[2], env);
+        env[m[1]].push(val); chg = `${m[1]}.append(${JSON.stringify(val)})`;
         pc++;
       } else if (/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(\+=|-=|=)\s*(.+)$/.test(t)) {
-        const [, objName, keyExpr, op, valExpr] = t.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(\+=|-=|=)\s*(.+)$/);
-        const key = evalPyExpr(keyExpr, env), val = evalPyExpr(valExpr, env);
-        if (op === '+=') env[objName][key] = (env[objName][key] || 0) + val;
-        else if (op === '-=') env[objName][key] = (env[objName][key] || 0) - val;
-        else env[objName][key] = val;
-        chg = `${objName}[${JSON.stringify(key)}]=${JSON.stringify(env[objName][key])}`;
+        const m = t.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(\+=|-=|=)\s*(.+)$/);
+        const key = evalPyExpr(m[2], env), val = evalPyExpr(m[4], env);
+        if (m[3] === '+=') env[m[1]][key] = (env[m[1]][key] || 0) + val;
+        else if (m[3] === '-=') env[m[1]][key] = (env[m[1]][key] || 0) - val;
+        else env[m[1]][key] = val;
+        chg = `${m[1]}[${JSON.stringify(key)}]=${JSON.stringify(env[m[1]][key])}`;
         pc++;
       } else if (/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|\/\/=|%=|=)\s*(.+)$/.test(t)) {
-        const [, varName, op, rhs] = t.match(/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|\/\/=|%=|=)\s*(.+)$/);
-        const val = evalPyExpr(rhs, env);
-        if (op === '=') env[varName] = val;
-        else if (op === '+=') env[varName] += val;
-        else if (op === '-=') env[varName] -= val;
-        else if (op === '*=') env[varName] *= val;
-        else if (op === '/=') env[varName] /= val;
-        else if (op === '//=') env[varName] = Math.trunc(env[varName] / val);
-        else if (op === '%=') env[varName] %= val;
-        chg = `${varName}=${JSON.stringify(env[varName])}`;
+        const m = t.match(/^([a-zA-Z_]\w*)\s*(\+=|-=|\*=|\/=|\/\/=|%=|=)\s*(.+)$/);
+        const val = evalPyExpr(m[3], env);
+        if (m[2] === '=') env[m[1]] = val;
+        else if (m[2] === '+=') env[m[1]] += val;
+        else if (m[2] === '-=') env[m[1]] -= val;
+        else if (m[2] === '*=') env[m[1]] *= val;
+        else if (m[2] === '/=') env[m[1]] /= val;
+        else if (m[2] === '//=') env[m[1]] = Math.trunc(env[m[1]] / val);
+        else if (m[2] === '%=') env[m[1]] %= val;
+        chg = `${m[1]}=${JSON.stringify(env[m[1]])}`;
         pc++;
       } else if (/^turtle\./.test(t)) {
         isIO = true;
