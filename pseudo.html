@@ -1735,7 +1735,7 @@ CLOSEFILE "report.txt"`;
       pendingInputResolver: null, errorLineIdx: -1, execLineIdx: -1
     };
 
-    const $ = id => document.getElementById(id);
+    const $ = id => document.getElementById(id), fById = $;
     const mobileBackdrop = $('mobileBackdrop'), codeTextarea = $('codeTextarea'), lineNumbers = $('lineNumbers'), manualLineOverlay = $('manualLineOverlay');
     const textEditorWrap = $('textEditorWrap'), blockEditorWrap = $('blockEditorWrap'), logicStack = $('logicStack');
     const blockPalette = $('blockPalette'), paletteResizer = $('paletteResizer'), rightDock = $('rightDock'), rightDockResizer = $('rightDockResizer');
@@ -2537,7 +2537,6 @@ CLOSEFILE "report.txt"`;
     function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     const _flowMeasureCanvas = document.createElement('canvas');
     const _flowMeasureCtx = _flowMeasureCanvas.getContext('2d');
-    const fById = id => document.getElementById(id);
 
     // --- ORTHOGONAL 90-DEGREE ROUTER & GRAPH ENGINE ---
     function orthoPoints(x1, y1, d1, x2, y2, d2, laneBias = 0) {
