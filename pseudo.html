@@ -3029,7 +3029,7 @@ CLOSEFILE "report.txt"`;
       if (flowEd.open) flowEd.render();
     }
 
-    // --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
+// --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
     const flowEd = {
       open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
       nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
@@ -3094,18 +3094,21 @@ CLOSEFILE "report.txt"`;
     }
 
     function applyFlowEdTransform() {
+      if (!flowStage || !flowCanvasWrap) return;
       flowStage.style.transform = `translate3d(${flowEd.panX}px, ${flowEd.panY}px, 0) scale(${flowEd.zoom})`;
       const gs = Math.round(20 * flowEd.zoom); flowCanvasWrap.style.backgroundSize = `${gs}px ${gs}px`; flowCanvasWrap.style.backgroundPosition = `${flowEd.panX}px ${flowEd.panY}px`;
     }
     function fitFlowEd() {
-      if (!flowEd.nodes.length) return;
+      if (!flowEd.nodes.length || !flowCanvasWrap) return;
       const vw = flowCanvasWrap.clientWidth || 700, vh = flowCanvasWrap.clientHeight || 500;
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       flowEd.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
       flowEd.zoom = Number(Math.max(0.35, Math.min(1.05, (vw-40)/Math.max(200, maxX-minX+120), (vh-40)/Math.max(200, maxY-minY+120))).toFixed(2));
       flowEd.panX = Math.round((vw - (maxX + minX) * flowEd.zoom) / 2); flowEd.panY = Math.round(32 - minY * flowEd.zoom); applyFlowEdTransform();
     }
-        flowEd.render = function() {
+
+    flowEd.render = function() {
+      if (!flowSvg) return;
       const sc = state.sizes.displayScale || 1;
       flowEd.nodes.forEach(n => { const d = calcNodeDims(n.type, n.text, sc); n.w = d.w; n.h = d.h; });
       const nMap = flowNMap(); let maxX = 1200, maxY = 900;
@@ -3133,7 +3136,8 @@ CLOSEFILE "report.txt"`;
     };
 
     flowEd.renderEditBox = function() {
-      const box = fById('flowEditBox'), sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId), se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
+      const box = fById('flowEditBox'); if (!box) return;
+      const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId), se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
       if (sn) {
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit (${sn.type})</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
           <input type="text" class="flow-edit-input" id="flowNodeTxtInp" value="${escapeXml(sn.text)}" />
@@ -3142,14 +3146,14 @@ CLOSEFILE "report.txt"`;
             <option value="io" ${sn.type==='io'?'selected':''}>Input / Output</option><option value="sub" ${sn.type==='sub'?'selected':''}>Subroutine</option>
             <option value="start" ${sn.type==='start'?'selected':''}>Start</option><option value="end" ${sn.type==='end'?'selected':''}>End</option>
           </select>`;
-        fById('flowNodeTxtInp').oninput = e => { sn.text = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
-        fById('flowNodeTypeSel').onchange = e => { pushFlowUndo(); sn.type = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
-        fById('btnFlowDelSel').onclick = () => flowEd.deleteSelected();
+        const inp = fById('flowNodeTxtInp'); if (inp) inp.oninput = e => { sn.text = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
+        const sel = fById('flowNodeTypeSel'); if (sel) sel.onchange = e => { pushFlowUndo(); sn.type = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
+        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
       } else if (se) {
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit Arrow</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
           <div style="display:flex;gap:5px;"><button type="button" class="btn ${se.label===''?'active-toggle':''}" data-lbl="" style="flex:1">None</button><button type="button" class="btn ${se.label==='Yes'?'active-toggle':''}" data-lbl="Yes" style="flex:1">Yes</button><button type="button" class="btn ${se.label==='No'?'active-toggle':''}" data-lbl="No" style="flex:1">No</button></div>`;
         box.querySelectorAll('button[data-lbl]').forEach(b => b.onclick = () => { pushFlowUndo(); se.label = b.dataset.lbl; flowEd.render(); flowEd.syncCodeFromGraph(); });
-        fById('btnFlowDelSel').onclick = () => flowEd.deleteSelected();
+        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
       } else box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
     };
 
@@ -3162,6 +3166,7 @@ CLOSEFILE "report.txt"`;
 
     flowEd.renderSideCode = function() {
       const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
+      if (!ta || !bp) return;
       if (document.activeElement !== ta) ta.value = codeTextarea.value;
       bp.innerHTML = '';
       const ls = codeTextarea.value.split('\n').filter(l => l.trim());
@@ -3178,26 +3183,32 @@ CLOSEFILE "report.txt"`;
 
     flowEd.setCodeViewMode = function(m) {
       flowEd.codeMode = m;
-      fById('btnFlowViewBlocks').classList.toggle('active', m === 'block'); fById('btnFlowViewManual').classList.toggle('active', m === 'manual');
-      fById('flowCodeTa').style.display = m === 'manual' ? 'block' : 'none';
-      fById('flowBlocksPreview').classList.toggle('active', m === 'block');
+      fById('btnFlowViewBlocks')?.classList.toggle('active', m === 'block');
+      fById('btnFlowViewManual')?.classList.toggle('active', m === 'manual');
+      const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
+      if (ta) ta.style.display = m === 'manual' ? 'block' : 'none';
+      if (bp) bp.classList.toggle('active', m === 'block');
       flowEd.renderSideCode();
     };
-    fById('btnFlowViewBlocks').onclick = () => { flowEd.setCodeViewMode('block'); switchToBlocks(); };
-    fById('btnFlowViewManual').onclick = () => { flowEd.setCodeViewMode('manual'); switchToManual(); };
-    fById('flowCodeTa').oninput = e => {
+    const bVb = fById('btnFlowViewBlocks'); if (bVb) bVb.onclick = () => { flowEd.setCodeViewMode('block'); switchToBlocks(); };
+    const bVm = fById('btnFlowViewManual'); if (bVm) bVm.onclick = () => { flowEd.setCodeViewMode('manual'); switchToManual(); };
+    const fcTa = fById('flowCodeTa');
+    if (fcTa) fcTa.oninput = e => {
       codeTextarea.value = e.target.value; saveCode(e.target.value); pushUndoSnapshot(e.target.value, true);
       flowEd.reloadFromCode(false);
     };
 
     flowEd.setMode = function(m) {
       flowEd.mode = m; flowEd.connectFrom = null; flowEd.previewPt = null;
-      fById('btnFlowModeMove').classList.toggle('active', m === 'move'); fById('btnFlowModeConnect').classList.toggle('active', m === 'connect');
-      flowCanvasWrap.classList.toggle('connecting', m === 'connect');
-      fById('flowHintPill').textContent = m === 'connect' ? 'Connect mode: click source block/port, then target block/port.' : 'Move mode: drag blocks or click any circle port to draw straight 90° lines.';
+      fById('btnFlowModeMove')?.classList.toggle('active', m === 'move');
+      fById('btnFlowModeConnect')?.classList.toggle('active', m === 'connect');
+      flowCanvasWrap?.classList.toggle('connecting', m === 'connect');
+      const hp = fById('flowHintPill');
+      if (hp) hp.textContent = m === 'connect' ? 'Connect mode: click source block/port, then target block/port.' : 'Move mode: drag blocks or click any circle port to draw straight 90° lines.';
       flowEd.render();
     };
-    fById('btnFlowModeMove').onclick = () => flowEd.setMode('move'); fById('btnFlowModeConnect').onclick = () => flowEd.setMode('connect');
+    const bMv = fById('btnFlowModeMove'); if (bMv) bMv.onclick = () => flowEd.setMode('move');
+    const bCn = fById('btnFlowModeConnect'); if (bCn) bCn.onclick = () => flowEd.setMode('connect');
 
     flowEd.deleteSelected = function() {
       if (!flowEd.selectedNodeId && !flowEd.selectedEdgeId) return;
@@ -3256,7 +3267,11 @@ CLOSEFILE "report.txt"`;
       flowEd.render(); flowEd.syncCodeFromGraph();
     };
 
-    function clientToFlowPt(cx, cy) { const r = flowCanvasWrap.getBoundingClientRect(); return [(cx - r.left - flowEd.panX) / flowEd.zoom, (cy - r.top - flowEd.panY) / flowEd.zoom]; }
+    function clientToFlowPt(cx, cy) {
+      if (!flowCanvasWrap) return [0, 0];
+      const r = flowCanvasWrap.getBoundingClientRect();
+      return [(cx - r.left - flowEd.panX) / flowEd.zoom, (cy - r.top - flowEd.panY) / flowEd.zoom];
+    }
     function smartPortPair(fn, tn) {
       if (tn.y + tn.h < fn.y) return ['bottom', 'left'];
       if (fn.type === 'decision' && tn.x > fn.x + fn.w) return ['right', 'top'];
@@ -3276,92 +3291,94 @@ CLOSEFILE "report.txt"`;
     }
 
     const edPtrs = new Map(); let _edPinch = null, _edMid = null;
-    flowCanvasWrap.addEventListener('pointerdown', e => {
-      if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
-      const portEl = e.target.closest('[data-port-node]');
-      if (portEl) {
-        e.stopPropagation();
-        const pid = portEl.dataset.portNode, pdir = portEl.dataset.portDir;
-        if (flowEd.connectFrom) { completeConnection(pid, pdir); return; }
-        flowEd.connectFrom = { nodeId: pid, dir: pdir }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render();
-        const move = ev => { flowEd.previewPt = clientToFlowPt(ev.clientX, ev.clientY); flowEd.render(); };
-        const up = ev => {
-          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-          const el = document.elementFromPoint(ev.clientX, ev.clientY);
-          const tp = el?.closest('[data-port-node]'), tn = el?.closest('[data-node-id]');
-          if (tp && tp.dataset.portNode !== pid) completeConnection(tp.dataset.portNode, tp.dataset.portDir);
-          else if (tn && tn.dataset.nodeId !== pid) { const n = flowEd.nodes.find(k => k.id === tn.dataset.nodeId), fn = flowEd.nodes.find(k => k.id === pid); completeConnection(n.id, smartPortPair(fn, n)[1]); }
-          else { flowEd.connectFrom = null; flowEd.previewPt = null; flowEd.render(); }
-        };
-        window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-        return;
-      }
-
-      const nodeG = e.target.closest('[data-node-id]');
-      if (nodeG) {
-        e.stopPropagation();
-        const nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
-        if (flowEd.mode === 'connect') {
-          if (!flowEd.connectFrom) { flowEd.connectFrom = { nodeId: nid, dir: n.type === 'decision' && flowEd.edges.some(ed => ed.fromId === nid && ed.fromDir === 'bottom') ? 'right' : 'bottom' }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render(); }
-          else { const fn = flowEd.nodes.find(k => k.id === flowEd.connectFrom.nodeId); completeConnection(nid, smartPortPair(fn, n)[1]); }
+    if (flowCanvasWrap) {
+      flowCanvasWrap.addEventListener('pointerdown', e => {
+        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
+        const portEl = e.target.closest('[data-port-node]');
+        if (portEl) {
+          e.stopPropagation();
+          const pid = portEl.dataset.portNode, pdir = portEl.dataset.portDir;
+          if (flowEd.connectFrom) { completeConnection(pid, pdir); return; }
+          flowEd.connectFrom = { nodeId: pid, dir: pdir }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render();
+          const move = ev => { flowEd.previewPt = clientToFlowPt(ev.clientX, ev.clientY); flowEd.render(); };
+          const up = ev => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+            const el = document.elementFromPoint(ev.clientX, ev.clientY);
+            const tp = el?.closest('[data-port-node]'), tn = el?.closest('[data-node-id]');
+            if (tp && tp.dataset.portNode !== pid) completeConnection(tp.dataset.portNode, tp.dataset.portDir);
+            else if (tn && tn.dataset.nodeId !== pid) { const n = flowEd.nodes.find(k => k.id === tn.dataset.nodeId), fn = flowEd.nodes.find(k => k.id === pid); completeConnection(n.id, smartPortPair(fn, n)[1]); }
+            else { flowEd.connectFrom = null; flowEd.previewPt = null; flowEd.render(); }
+          };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
           return;
         }
-        flowEd.selectedNodeId = nid; flowEd.selectedEdgeId = null; flowEd.render();
-        const [sx, sy] = clientToFlowPt(e.clientX, e.clientY), ox = n.x, oy = n.y;
-        let moved = false;
-        const move = ev => {
-          const [cx, cy] = clientToFlowPt(ev.clientX, ev.clientY);
-          if (!moved && Math.hypot(cx - sx, cy - sy) > 3) { pushFlowUndo(); moved = true; }
-          if (moved) { n.x = snap20(ox + (cx - sx)); n.y = snap20(oy + (cy - sy)); flowEd.render(); }
-        };
-        const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); if (moved) flowEd.syncCodeFromGraph(); };
-        window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-        return;
-      }
 
-      const edgeHit = e.target.closest('[data-edge-id]');
-      if (edgeHit) { e.stopPropagation(); flowEd.selectedEdgeId = edgeHit.dataset.edgeId; flowEd.selectedNodeId = null; flowEd.render(); return; }
-
-      flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null; flowEd.render();
-      flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); flowCanvasWrap.classList.add('panning'); _edPinch = null;
-    });
-
-    flowCanvasWrap.addEventListener('pointermove', e => {
-      if (!edPtrs.has(e.pointerId)) return;
-      const prev = edPtrs.get(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (edPtrs.size === 1) { flowEd.panX += e.clientX - prev.x; flowEd.panY += e.clientY - prev.y; applyFlowEdTransform(); }
-      else if (edPtrs.size === 2) {
-        const pts = Array.from(edPtrs.values()), dist = Math.hypot(pts[1].x-pts[0].x, pts[1].y-pts[0].y), r = flowCanvasWrap.getBoundingClientRect();
-        const mid = { x: (pts[0].x+pts[1].x)/2 - r.left, y: (pts[0].y+pts[1].y)/2 - r.top };
-        if (_edPinch && _edMid && dist > 10) {
-          const oz = flowEd.zoom, nz = Math.max(0.25, Math.min(2.5, Number((oz * (dist / _edPinch)).toFixed(2)))), rt = nz / oz;
-          flowEd.panX += mid.x - _edMid.x; flowEd.panY += mid.y - _edMid.y;
-          flowEd.panX = mid.x - (mid.x - flowEd.panX) * rt; flowEd.panY = mid.y - (mid.y - flowEd.panY) * rt; flowEd.zoom = nz; applyFlowEdTransform();
+        const nodeG = e.target.closest('[data-node-id]');
+        if (nodeG) {
+          e.stopPropagation();
+          const nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
+          if (flowEd.mode === 'connect') {
+            if (!flowEd.connectFrom) { flowEd.connectFrom = { nodeId: nid, dir: n.type === 'decision' && flowEd.edges.some(ed => ed.fromId === nid && ed.fromDir === 'bottom') ? 'right' : 'bottom' }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render(); }
+            else { const fn = flowEd.nodes.find(k => k.id === flowEd.connectFrom.nodeId); completeConnection(nid, smartPortPair(fn, n)[1]); }
+            return;
+          }
+          flowEd.selectedNodeId = nid; flowEd.selectedEdgeId = null; flowEd.render();
+          const [sx, sy] = clientToFlowPt(e.clientX, e.clientY), ox = n.x, oy = n.y;
+          let moved = false;
+          const move = ev => {
+            const [cx, cy] = clientToFlowPt(ev.clientX, ev.clientY);
+            if (!moved && Math.hypot(cx - sx, cy - sy) > 3) { pushFlowUndo(); moved = true; }
+            if (moved) { n.x = snap20(ox + (cx - sx)); n.y = snap20(oy + (cy - sy)); flowEd.render(); }
+          };
+          const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); if (moved) flowEd.syncCodeFromGraph(); };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+          return;
         }
-        _edPinch = dist; _edMid = mid;
-      }
-    });
-    const endEdPtr = e => { edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){} if (edPtrs.size < 2) _edPinch = null; if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning'); };
-    flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
 
-    flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
+        const edgeHit = e.target.closest('[data-edge-id]');
+        if (edgeHit) { e.stopPropagation(); flowEd.selectedEdgeId = edgeHit.dataset.edgeId; flowEd.selectedNodeId = null; flowEd.render(); return; }
 
-    // Trackpad/mouse wheel pure vertical scroll (Ctrl+wheel zooms)
-    flowCanvasWrap.addEventListener('wheel', e => {
-      if (e.ctrlKey || e.metaKey) {
-        e.preventDefault();
-        const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
-        const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
-        flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
+        flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null; flowEd.render();
+        flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); flowCanvasWrap.classList.add('panning'); _edPinch = null;
+      });
+
+      flowCanvasWrap.addEventListener('pointermove', e => {
+        if (!edPtrs.has(e.pointerId)) return;
+        const prev = edPtrs.get(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (edPtrs.size === 1) { flowEd.panX += e.clientX - prev.x; flowEd.panY += e.clientY - prev.y; applyFlowEdTransform(); }
+        else if (edPtrs.size === 2) {
+          const pts = Array.from(edPtrs.values()), dist = Math.hypot(pts[1].x-pts[0].x, pts[1].y-pts[0].y), r = flowCanvasWrap.getBoundingClientRect();
+          const mid = { x: (pts[0].x+pts[1].x)/2 - r.left, y: (pts[0].y+pts[1].y)/2 - r.top };
+          if (_edPinch && _edMid && dist > 10) {
+            const oz = flowEd.zoom, nz = Math.max(0.25, Math.min(2.5, Number((oz * (dist / _edPinch)).toFixed(2)))), rt = nz / oz;
+            flowEd.panX += mid.x - _edMid.x; flowEd.panY += mid.y - _edMid.y;
+            flowEd.panX = mid.x - (mid.x - flowEd.panX) * rt; flowEd.panY = mid.y - (mid.y - flowEd.panY) * rt; flowEd.zoom = nz; applyFlowEdTransform();
+          }
+          _edPinch = dist; _edMid = mid;
+        }
+      });
+      const endEdPtr = e => { edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){} if (edPtrs.size < 2) _edPinch = null; if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning'); };
+      flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
+
+      flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
+
+      // Trackpad two-finger scroll goes strictly UP and DOWN (Ctrl+wheel zooms)
+      flowCanvasWrap.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
+          const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
+          flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
+          applyFlowEdTransform();
+          return;
+        }
+        flowEd.panY -= e.deltaY;
         applyFlowEdTransform();
-        return;
-      }
-      flowEd.panY -= e.deltaY;
-      applyFlowEdTransform();
-    }, { passive: false });
+      }, { passive: false });
+    }
 
-    fById('btnFlowEdZoomIn').onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
-    fById('btnFlowEdZoomOut').onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
+    const bEdIn = fById('btnFlowEdZoomIn'); if (bEdIn) bEdIn.onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
+    const bEdOut = fById('btnFlowEdZoomOut'); if (bEdOut) bEdOut.onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
 
     document.querySelectorAll('.flow-symbol-card').forEach(card => {
       const fType = card.dataset.flowType;
@@ -3383,9 +3400,11 @@ CLOSEFILE "report.txt"`;
             if (isMobileView()) { flowEd.leftOpen = false; syncPanelLayout(); }
             return;
           }
-          const r = flowCanvasWrap.getBoundingClientRect();
-          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
-            const [fx, fy] = clientToFlowPt(ev.clientX, ev.clientY); flowEd.addSymbolAt(fType, fx, fy, false);
+          if (flowCanvasWrap) {
+            const r = flowCanvasWrap.getBoundingClientRect();
+            if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+              const [fx, fy] = clientToFlowPt(ev.clientX, ev.clientY); flowEd.addSymbolAt(fType, fx, fy, false);
+            }
           }
         };
         window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up);
@@ -3402,15 +3421,18 @@ CLOSEFILE "report.txt"`;
 
     function updateFlowRestorers() {
       if (!flowEd.open) return;
-      fById('btnRestoreFlowLeft').style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
-      fById('btnRestoreFlowRight').style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
+      const bL = fById('btnRestoreFlowLeft'), bR = fById('btnRestoreFlowRight');
+      if (bL) bL.style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
+      if (bR) bR.style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
     }
-        fById('btnRestoreFlowLeft').onclick = (e) => { e.stopPropagation(); flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
-    fById('btnRestoreFlowRight').onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); }; syncPanelLayout(); updateFlowRestorers(); };
+    const _bL = fById('btnRestoreFlowLeft');
+    if (_bL) _bL.onclick = (e) => { e.stopPropagation(); flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+    const _bR = fById('btnRestoreFlowRight');
+    if (_bR) _bR.onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
 
     flowEd.openEditor = function() {
       flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = [];
-      flowOverlay.classList.add('open');
+      if (flowOverlay) flowOverlay.classList.add('open');
       flowEd.setCodeViewMode(state.mode);
       flowEd.reloadFromCode(true);
       syncPanelLayout();
@@ -3420,14 +3442,15 @@ CLOSEFILE "report.txt"`;
       if (!flowEd.open) return;
       flowEd.syncCodeFromGraph();
       if (consolePanel.parentNode !== centerWorkspace) centerWorkspace.appendChild(consolePanel);
-      flowEd.open = false; flowOverlay.classList.remove('open');
+      flowEd.open = false;
+      if (flowOverlay) flowOverlay.classList.remove('open');
       syncPanelLayout(); syncCodeToInspectors();
     };
 
-    fById('btnFlowFullscreen').onclick = () => flowEd.openEditor();
-    fById('btnFlowExitFullscreen').onclick = () => flowEd.close();
-    fById('btnFlowCloseLeft').onclick = () => { setPaletteOpen(false); updateFlowRestorers(); };
-    fById('btnFlowCloseRight').onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
+    const bFull = fById('btnFlowFullscreen'); if (bFull) bFull.onclick = () => flowEd.openEditor();
+    const bExit = fById('btnFlowExitFullscreen'); if (bExit) bExit.onclick = () => flowEd.close();
+    const bClL = fById('btnFlowCloseLeft'); if (bClL) bClL.onclick = () => { setPaletteOpen(false); updateFlowRestorers(); };
+    const bClR = fById('btnFlowCloseRight'); if (bClR) bClR.onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
 
     // Top-bar capture integration for Fullscreen Flowchart Editor
     btnClearCode.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
@@ -3441,14 +3464,10 @@ CLOSEFILE "report.txt"`;
       }
     });
     [btnRun, btnStep, btnSkipIO].forEach(b => b.addEventListener('click', () => {
-      if (flowEd.open && consolePanel.parentNode !== fById('flowConsoleSlot')) fById('flowConsoleSlot').appendChild(consolePanel);
+      const slot = fById('flowConsoleSlot');
+      if (flowEd.open && slot && consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
     }, true));
     presetMenuContent.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
-
-    function syncCodeToInspectors(activeLine = -1) {
-      pythonCodeView.textContent = convertPseudocodeToPython(codeTextarea.value);
-      renderFlowchartFromCode(codeTextarea.value, activeLine, state.errorLineIdx);
-    }
 
     // --- REUSED PARSER & TOKENIZER UTILS ---
     function splitCommaQuotes(str) {
