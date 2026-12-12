@@ -1082,15 +1082,12 @@
 
     .flow-center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     .flow-canvas-wrap {
-      flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden;
-      touch-action: pan-y; cursor: default; user-select: none;
+      flex: 1; min-height: 0; position: relative; overflow: hidden;
+      touch-action: none; cursor: default; user-select: none;
       background-color: #101012;
       background-image: radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1px);
       background-size: 20px 20px;
-      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
     }
-    .flow-canvas-wrap::-webkit-scrollbar { width: 6px; }
-    .flow-canvas-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
     .flow-canvas-wrap.panning { cursor: grabbing; }
     .flow-canvas-wrap.connecting { cursor: crosshair; }
     .flow-editor-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
@@ -1218,7 +1215,7 @@
     <div class="header-group">
       <div class="dropdown" id="presetDropdown">
         <button class="btn" id="btnPresetMenu" title="Load Pseudocode Template">
-          <span class="preset-btn-label" id="presetBtnLabel">Blank canvas</span>
+          <span class="preset-btn-label" id="presetBtnLabel">Full Stress Test</span>
           <span class="preset-btn-arrow">▼</span>
         </button>
         <div class="dropdown-content preset-dropdown-content" id="presetMenuContent"></div>
@@ -1292,7 +1289,7 @@
       </div>
 
       <div class="palette-group group-var">
-        <div class="palette-group-title">Variables & Data Types</div>
+        <div class="palette-group-title">Variables &amp; Data Types</div>
         <div class="palette-item" data-code="DECLARE "><span class="palette-item-text">DECLARE ... : ...</span><button type="button" class="palette-add-btn" title="Add to code">+</button></div>
         <div class="palette-item" data-code="CONSTANT "><span class="palette-item-text">CONSTANT ... = ...</span><button type="button" class="palette-add-btn" title="Add to code">+</button></div>
         <div class="palette-item" data-code=" <- "><span class="palette-item-text">... &lt;- ...</span><button type="button" class="palette-add-btn" title="Add to code">+</button></div>
@@ -1343,7 +1340,7 @@
       </div>
 
       <div class="palette-group group-sub">
-        <div class="palette-group-title">Procedures & Functions</div>
+        <div class="palette-group-title">Procedures &amp; Functions</div>
         <div class="palette-item" data-code="PROCEDURE "><span class="palette-item-text">PROCEDURE ...(...)</span><button type="button" class="palette-add-btn">+</button></div>
         <div class="palette-item" data-code="ENDPROCEDURE"><span class="palette-item-text">ENDPROCEDURE</span><button type="button" class="palette-add-btn">+</button></div>
         <div class="palette-item" data-code="CALL "><span class="palette-item-text">CALL ...(...)</span><button type="button" class="palette-add-btn">+</button></div>
@@ -1813,7 +1810,7 @@ CLOSEFILE "report.txt"`;
       codeTextarea.style.lineHeight = `${lh}px`; lineNumbers.style.lineHeight = `${lh}px`; manualLineOverlay.style.height = `${lh}px`;
       $('btnZoomOut').disabled = state.sizes.displayScale <= 0.8; $('btnZoomIn').disabled = state.sizes.displayScale >= 1.5;
       if (typeof syncManualOverlayPosition === 'function') syncManualOverlayPosition();
-      if (flowEd.open) flowEd.render();
+      if (typeof flowEd !== 'undefined' && flowEd.open) flowEd.render();
     }
     function changeDisplayScale(delta) { state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(((state.sizes.displayScale || 1) + delta).toFixed(2)))); applyDisplayScale(); saveSettings(); }
     $('btnZoomOut').addEventListener('click', () => changeDisplayScale(-0.1));
@@ -1875,6 +1872,9 @@ CLOSEFILE "report.txt"`;
         inspectorSection.style.flex = `0 0 ${Math.max(15, Math.min(85, (state.sizes.inspectorSplitRatio || 0.5) * 100))}%`;
         catalogSection.style.flex = '1 1 auto';
       } else { inspectorSection.style.flex = '1 1 auto'; catalogSection.style.flex = '1 1 auto'; }
+      if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') {
+        requestAnimationFrame(() => { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); });
+      }
       updateMobileBackdrop();
     }
 
@@ -1910,7 +1910,7 @@ CLOSEFILE "report.txt"`;
     btnMobileAddBlock.addEventListener('click', () => setPaletteOpen(true));
     btnToggleRightPanel.addEventListener('click', () => setInspectorsOpen(flowEd.open ? !flowEd.rightOpen : !state.inspectorsOpen));
     btnCollapseInspectors.addEventListener('click', () => setInspectorsOpen(false));
-    fById('btnToggleCatalog')?.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
+    btnToggleCatalog.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
     btnCollapseCatalog.addEventListener('click', () => setCatalogOpen(false));
 
     mobileBackdrop.addEventListener('click', () => {
@@ -1991,7 +1991,6 @@ CLOSEFILE "report.txt"`;
     }
     consoleResizer.addEventListener('mousedown', startConsoleResize); consoleResizer.addEventListener('touchstart', startConsoleResize, { passive: false });
 
-    // Resizable console inside Fullscreen Flowchart Editor
     const flowConsoleResizer = $('flowConsoleResizer');
     if (flowConsoleResizer) {
       function startFlowConsoleResize(e) {
@@ -2039,6 +2038,7 @@ CLOSEFILE "report.txt"`;
       saveSettings();
     }
     btnFocus.addEventListener('click', () => setFocusMode(!state.focus));
+
     function isCaseBranchLine(line) {
       if (line.includes('<-') && !line.includes(':')) return false;
       if (/^(OUTPUT|INPUT|IF|ELSEIF|ELSE|ENDIF|FOR|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|DECLARE|CONSTANT|CASE|ENDCASE|OPENFILE|READFILE|WRITEFILE|CLOSEFILE|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|CALL|RETURN|\/\/)/i.test(line)) return false;
@@ -2076,15 +2076,15 @@ CLOSEFILE "report.txt"`;
       const out = [], st = []; let indent = 0;
       for (const line of expanded) {
         const u = line.toUpperCase();
-        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(u)) { if (stack.length) stack.pop(); indent = Math.max(0, indent - 1); }
+        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(u)) { if (st.length) st.pop(); indent = Math.max(0, indent - 1); }
         else if (/^(ELSEIF\b|ELSE\b)/i.test(u)) indent = Math.max(0, indent - 1);
-        else if (/^ENDCASE\b/i.test(u)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } if (stack[stack.length - 1] === 'CASE') { stack.pop(); indent = Math.max(0, indent - 1); } }
-        else if ((stack[stack.length - 1] === 'CASE' || stack[stack.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } }
+        else if (/^ENDCASE\b/i.test(u)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } if (st[st.length - 1] === 'CASE') { st.pop(); indent = Math.max(0, indent - 1); } }
+        else if ((st[st.length - 1] === 'CASE' || st[st.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } }
         out.push('  '.repeat(indent) + line);
         if (/^CASE\s+OF\b/i.test(u)) { st.push('CASE'); indent++; }
         else if (st[st.length - 1] === 'CASE' && isCaseBranchLine(line)) { if (!getCaseBranchBody(line)) { st.push('CASE_BRANCH'); indent++; } }
         else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(u)) { if (!/^ELSE/i.test(u)) st.push('IF'); indent++; }
-        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(u)) { stack.push('BLOCK'); indent++; }
+        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(u)) { st.push('BLOCK'); indent++; }
       }
       return out.join('\n');
     }
@@ -2393,7 +2393,7 @@ CLOSEFILE "report.txt"`;
         const em = logicStack.querySelector('.logic-stack-empty'); if (em) em.style.display = '';
         clearDragVisuals();
       }
-      window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', onEnd); window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('pointermove', onMove, { passive: false }); window.addEventListener('pointerup', onEnd); window.addEventListener('pointercancel', onEnd);
     }
     function attachPointerDragForStackBlock(h, b) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder', '', b, e.clientX, e.clientY, reconstructLinesFromBlock(b)[0] || 'Block'); }); }
     function attachPointerDragForCaseChild(h, r) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder-child', '', r, e.clientX, e.clientY, reconstructLineFromChildRow(r) || 'Statement'); }); }
@@ -2435,7 +2435,7 @@ CLOSEFILE "report.txt"`;
       if (flowEd.open) flowEd.setCodeViewMode('block');
       saveSettings();
     }
-    fById('btnSwitchText')?.addEventListener('click', switchToManual); fById('btnSwitchBlocks')?.addEventListener('click', switchToBlocks);
+    btnSwitchText.addEventListener('click', switchToManual); btnSwitchBlocks.addEventListener('click', switchToBlocks);
 
     function transpileExprToPython(expr) {
       const strs = [];
@@ -2446,7 +2446,10 @@ CLOSEFILE "report.txt"`;
            .replace(/\bLENGTH\s*\(/gi, 'len(').replace(/\bUCASE\s*\(([^)]+)\)/gi, 'str($1).upper()')
            .replace(/\bLCASE\s*\(([^)]+)\)/gi, 'str($1).lower()').replace(/\bINT\s*\(/gi, 'int(')
            .replace(/\bREAL\s*\(/gi, 'float(').replace(/\bROUND\s*\(/gi, 'round(')
-           .replace(/\bEOF\s*\(([^)]+)\)/gi, 'is_eof($1)').replace(/\s+&\s+/g, ' + str(').replace(/&/g, '+');
+           .replace(/\bEOF\s*\(([^)]+)\)/gi, 'is_eof($1)');
+      if (s.includes('&')) {
+        s = s.split(/\s*&\s*/).map(p => /^__STR_\d+__$/.test(p.trim()) ? p.trim() : `str(${p.trim()})`).join(' + ');
+      }
       return s.replace(/__STR_(\d+)__/g, (_, i) => strs[Number(i)]);
     }
 
@@ -2459,7 +2462,7 @@ CLOSEFILE "report.txt"`;
         if (l.startsWith('//')) { py.push(`${pad()}# ${l.substring(2).trim()}`); return; }
         if (/^DECLARE\s+/i.test(l)) {
           const a2 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
-          if (a2) { const def = /INTEGER|REAL/i.test(a2[6]) ? '0' : (/BOOLEAN/i.test(a2[6]) ? 'False' : '""'); py.push(`${pad()}${a2[1]} = {(${a2[2]}..${a2[3]}, ${a2[4]}..${a2[5]}): ${def}}`); return; }
+          if (a2) { const def = /INTEGER|REAL/i.test(a2[6]) ? '0' : (/BOOLEAN/i.test(a2[6]) ? 'False' : '""'); py.push(`${pad()}${a2[1]} = {} # 2D ${a2[2]}..${a2[3]} x ${a2[4]}..${a2[5]} (${def})`); return; }
           const a1 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
           if (a1) { const def = /INTEGER|REAL/i.test(a1[4]) ? '0' : (/BOOLEAN/i.test(a1[4]) ? 'False' : '""'); py.push(`${pad()}${a1[1]} = {i: ${def} for i in range(${a1[2]}, ${Number(a1[3]) + 1})}`); return; }
           const d = l.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i);
@@ -2513,681 +2516,933 @@ CLOSEFILE "report.txt"`;
     $('btnCopyPython').addEventListener('click', () => navigator.clipboard?.writeText(pythonCodeView.textContent));
 
     function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    const _flowMeasureCanvas = document.createElement('canvas');
-    const _flowMeasureCtx = _flowMeasureCanvas.getContext('2d');
-    const fById = id => document.getElementById(id);
+    <script>
+    const DEFAULT_CODE = `// Full Feature Stress Test
+CONSTANT BONUS_MARK = 5
+DECLARE UserName : STRING
+DECLARE Choice, i, Counter, Total, Quotient, Remainder : INTEGER
+DECLARE PassFlag : BOOLEAN
+DECLARE Marks : ARRAY[1:4] OF INTEGER
+DECLARE LineData : STRING
 
-    // --- ORTHOGONAL 90-DEGREE ROUTER & GRAPH ENGINE ---
-    function orthoPoints(x1, y1, d1, x2, y2, d2, laneBias = 0) {
-      const stub = 22, vec = { top: [0,-1], bottom: [0,1], left: [-1,0], right: [1,0] };
-      const [dx1, dy1] = vec[d1] || [0,1], [dx2, dy2] = vec[d2] || [0,-1];
-      let pts = [[x1, y1]];
-      if (d1 === 'bottom' && d2 === 'top' && y2 >= y1 + 12) {
-        if (Math.abs(x1 - x2) <= 3) pts.push([x1, y2]);
-        else { const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]); }
-      } else if (d1 === 'right' && d2 === 'top' && y2 >= y1 + 6) {
-        const rx = Math.max(x1 + 24, x2 + 24);
-        pts.push([rx, y1], [rx, y2 - 14], [x2, y2 - 14], [x2, y2]);
-      } else if (d1 === 'left' && d2 === 'top' && y2 >= y1 + 6) {
-        const lx = Math.min(x1 - 24, x2 - 24);
-        pts.push([lx, y1], [lx, y2 - 14], [x2, y2 - 14], [x2, y2]);
-      } else if (d2 === 'left' && (y2 <= y1 || d1 === 'left' || d1 === 'bottom')) {
-        const sy = y1 + (d1 === 'bottom' ? stub : 0);
-        if (d1 === 'bottom') pts.push([x1, sy]);
-        const lx = Math.min(x1, x2) - 42 - laneBias * 20;
-        pts.push([lx, sy], [lx, y2], [x2, y2]);
-      } else if (d2 === 'right') {
-        const sy = y1 + (d1 === 'bottom' ? stub : 0);
-        if (d1 === 'bottom') pts.push([x1, sy]);
-        const rx = Math.max(x1, x2) + 42 + laneBias * 20;
-        pts.push([rx, sy], [rx, y2], [x2, y2]);
-      } else {
-        const sx = x1 + dx1 * stub, sy = y1 + dy1 * stub, ex = x2 + dx2 * stub, ey = y2 + dy2 * stub;
-        pts.push([sx, sy]);
-        if (y2 < y1 && d1 === 'bottom' && d2 === 'top') { const lx = Math.min(sx, ex) - 65 - laneBias * 20; pts.push([lx, sy], [lx, ey], [ex, ey]); }
-        else if (dx1 !== 0 && dy2 !== 0) pts.push([ex, sy], [ex, ey]);
-        else if (dy1 !== 0 && dx2 !== 0) pts.push([sx, ey], [ex, ey]);
-        else if (dx1 !== 0) { const mx = Math.round((sx + ex) / 2); pts.push([mx, sy], [mx, ey], [ex, ey]); }
-        else { const my = Math.round((sy + ey) / 2); pts.push([sx, my], [ex, my], [ex, ey]); }
-        pts.push([x2, y2]);
+PROCEDURE AddPoints(BYREF Target, BYVAL Extra)
+  Target <- Target + Extra
+ENDPROCEDURE
+
+FUNCTION CalcBonus(Score) RETURNS INTEGER
+  IF Score >= 80 THEN
+    RETURN 10
+  ENDIF
+  RETURN 2
+ENDFUNCTION
+
+OUTPUT "Enter your name: "
+INPUT UserName
+OUTPUT "Enter a menu choice (1 to 6): "
+INPUT Choice
+
+CASE OF Choice
+  1 :
+    Total <- 100
+    PassFlag <- TRUE
+  2, 3 :
+    Total <- 75
+    PassFlag <- TRUE
+  4 TO 6 :
+    Total <- 50
+    PassFlag <- FALSE
+  OTHERWISE :
+    Total <- 0
+    PassFlag <- FALSE
+ENDCASE
+
+CALL AddPoints(Total, BONUS_MARK)
+Total <- Total + CalcBonus(Total)
+
+IF Total >= 90 AND PassFlag = TRUE THEN
+  OUTPUT UserName, " achieved Distinction: ", Total
+ELSEIF Total >= 60 THEN
+  OUTPUT UserName, " passed with: ", Total
+ELSE
+  OUTPUT UserName, " needs review: ", Total
+ENDIF
+
+FOR i <- 1 TO 4 STEP 1
+  Marks[i] <- i * 20
+NEXT i
+
+Quotient <- Total DIV 10
+Remainder <- Total MOD 10
+OUTPUT "DIV 10 = ", Quotient, " | MOD 10 = ", Remainder
+
+Counter <- 3
+WHILE Counter > 0 DO
+  OUTPUT "Countdown: ", Counter
+  Counter <- Counter - 1
+ENDWHILE
+
+REPEAT
+  Counter <- Counter + 1
+UNTIL Counter = 2
+OUTPUT "After REPEAT loop Counter = ", Counter
+
+OPENFILE "report.txt" FOR WRITE
+WRITEFILE "report.txt", "Student: " & UCASE(UserName)
+WRITEFILE "report.txt", "Final Score: " & Total
+CLOSEFILE "report.txt"
+
+OPENFILE "report.txt" FOR READ
+WHILE NOT EOF("report.txt") DO
+  READFILE "report.txt", LineData
+  OUTPUT "[FILE] ", LineData
+ENDWHILE
+CLOSEFILE "report.txt"`;
+
+    const CATALOG_DATA = [
+      { category: 'Comments', color: 'var(--color-comment)', items: [{ syntax: '// ...', insertCode: '// ', def: 'Single-line comment. Ignored by the runner.', example: '// Calculate total' }] },
+      { category: 'Variables & Data Types', color: 'var(--color-var)', items: [
+        { syntax: 'DECLARE ... : ...', insertCode: 'DECLARE ', def: 'Declares a variable (INTEGER, REAL, STRING, CHAR, BOOLEAN).', example: 'DECLARE Count : INTEGER' },
+        { syntax: 'CONSTANT ... = ...', insertCode: 'CONSTANT ', def: 'Defines an immutable constant.', example: 'CONSTANT MAX_TRIES = 3' },
+        { syntax: '... <- ...', insertCode: ' <- ', def: 'Assignment operator.', example: 'Total <- Price * Quantity' }
+      ]},
+      { category: 'Input / Output', color: 'var(--color-io)', items: [
+        { syntax: 'INPUT ...', insertCode: 'INPUT ', def: 'Reads input from console into variable.', example: 'INPUT Name' },
+        { syntax: 'OUTPUT ...', insertCode: 'OUTPUT ', def: 'Displays values in the console.', example: 'OUTPUT "Score: ", Score' }
+      ]},
+      { category: 'Selection', color: 'var(--color-sel)', items: [
+        { syntax: 'IF ... THEN', insertCode: 'IF  THEN', def: 'Conditional branch.', example: 'IF Age >= 18 THEN\n  OUTPUT "Adult"\nENDIF' },
+        { syntax: 'ELSEIF ... THEN', insertCode: 'ELSEIF  THEN', def: 'Alternative condition.', example: 'ELSEIF Score >= 50 THEN' },
+        { syntax: 'ELSE / ENDIF', insertCode: 'ELSE', def: 'Fallback branch and end of IF.', example: 'ELSE\n  OUTPUT "Fail"\nENDIF' },
+        { syntax: 'CASE OF ... / ENDCASE', insertCode: 'CASE OF ', def: 'Multi-way selection.', example: 'CASE OF Grade\n  "A" : OUTPUT "Top"\nENDCASE' }
+      ]},
+      { category: 'Iteration', color: 'var(--color-iter)', items: [
+        { syntax: 'FOR ... <- ... TO ... STEP ...', insertCode: 'FOR ', def: 'Count-controlled loop closed with NEXT.', example: 'FOR i <- 1 TO 5 STEP 1\n  OUTPUT i\nNEXT i' },
+        { syntax: 'WHILE ... DO / ENDWHILE', insertCode: 'WHILE  DO', def: 'Pre-condition loop.', example: 'WHILE Count < 5 DO\n  Count <- Count + 1\nENDWHILE' },
+        { syntax: 'REPEAT / UNTIL ...', insertCode: 'REPEAT', def: 'Post-condition loop.', example: 'REPEAT\n  INPUT Pass\nUNTIL Pass = "1234"' }
+      ]},
+      { category: 'Arrays', color: 'var(--color-arr)', items: [
+        { syntax: 'DECLARE ... : ARRAY[1:...] OF ...', insertCode: 'DECLARE ', def: 'Fixed-size 1D/2D array.', example: 'DECLARE Marks : ARRAY[1:10] OF INTEGER' },
+        { syntax: '...[...] <- ...', insertCode: ' <- ', def: 'Array element assignment.', example: 'Marks[i] <- 95' }
+      ]},
+      { category: 'File Handling', color: 'var(--color-file)', items: [
+        { syntax: 'OPENFILE / READFILE / WRITEFILE / CLOSEFILE', insertCode: 'OPENFILE ', def: 'Virtual text file I/O.', example: 'OPENFILE "log.txt" FOR WRITE' }
+      ]},
+      { category: 'Procedures & Functions', color: 'var(--color-sub)', items: [
+        { syntax: 'PROCEDURE / CALL / ENDPROCEDURE', insertCode: 'PROCEDURE ', def: 'Reusable subroutine.', example: 'CALL PrintLine(5)' },
+        { syntax: 'FUNCTION ... RETURNS ... / RETURN', insertCode: 'FUNCTION ', def: 'Subroutine returning a value.', example: 'RETURN Total' }
+      ]}
+    ];
+
+    const CODE_PRESETS = [
+      { id: 'blank', name: 'Blank canvas', code: '' },
+      { id: 'stress', name: 'Full Stress Test', code: DEFAULT_CODE },
+      { id: 'linear_search', name: 'Linear Search', code: `DECLARE Names : ARRAY[1:5] OF STRING\nDECLARE Target : STRING\nDECLARE Index : INTEGER\nDECLARE Found : BOOLEAN\nNames[1] <- "Ali"\nNames[2] <- "Sara"\nNames[3] <- "Omar"\nNames[4] <- "Lina"\nNames[5] <- "Zaid"\nOUTPUT "Enter name to search: "\nINPUT Target\nFound <- FALSE\nIndex <- 1\nWHILE Index <= 5 AND Found = FALSE DO\n  IF Names[Index] = Target THEN\n    Found <- TRUE\n  ELSE\n    Index <- Index + 1\n  ENDIF\nENDWHILE\nIF Found = TRUE THEN\n  OUTPUT Target, " found at position ", Index\nELSE\n  OUTPUT Target, " not found"\nENDIF` },
+      { id: 'count_1_10', name: 'Print 1 to 10', code: `Count <- 1\nWHILE Count <= 10 DO\n  OUTPUT Count\n  Count <- Count + 1\nENDWHILE` },
+      { id: 'bubble_sort', name: 'Bubble Sort', code: `DECLARE Nums : ARRAY[1:5] OF INTEGER\nDECLARE i, j, Temp : INTEGER\nNums[1] <- 42\nNums[2] <- 15\nNums[3] <- 88\nNums[4] <- 7\nNums[5] <- 23\nFOR i <- 1 TO 4 STEP 1\n  FOR j <- 1 TO 5 - i STEP 1\n    IF Nums[j] > Nums[j + 1] THEN\n      Temp <- Nums[j]\n      Nums[j] <- Nums[j + 1]\n      Nums[j + 1] <- Temp\n    ENDIF\n  NEXT j\nNEXT i\nFOR i <- 1 TO 5 STEP 1\n  OUTPUT Nums[i]\nNEXT i` },
+      { id: 'totals_averages', name: 'Totals & Averages', code: `DECLARE Count, i : INTEGER\nDECLARE Value, Total, Average : REAL\nTotal <- 0\nOUTPUT "How many numbers? "\nINPUT Count\nFOR i <- 1 TO Count STEP 1\n  INPUT Value\n  Total <- Total + Value\nNEXT i\nIF Count > 0 THEN\n  Average <- Total / Count\n  OUTPUT "Average = ", ROUND(Average, 2)\nELSE\n  OUTPUT "No numbers"\nENDIF` },
+      { id: 'range_check', name: 'Range Check', code: `DECLARE Mark : INTEGER\nREPEAT\n  OUTPUT "Enter mark (0-100): "\n  INPUT Mark\nUNTIL Mark >= 0 AND Mark <= 100\nOUTPUT "Accepted: ", Mark` },
+      { id: 'case_menu', name: 'CASE Menu', code: `DECLARE Choice : INTEGER\nDECLARE A, B, Result : REAL\nINPUT A\nINPUT B\nINPUT Choice\nCASE OF Choice\n  1 :\n    Result <- A + B\n  2 :\n    Result <- A - B\n  OTHERWISE :\n    Result <- 0\nENDCASE\nOUTPUT Result` },
+      { id: 'func_sum_squares', name: 'Function: Sum of Squares', code: `DECLARE N, Ans : INTEGER\nFUNCTION SumSquares(Limit) RETURNS INTEGER\n  DECLARE k, Sum : INTEGER\n  Sum <- 0\n  FOR k <- 1 TO Limit STEP 1\n    Sum <- Sum + k * k\n  NEXT k\n  RETURN Sum\nENDFUNCTION\nINPUT N\nAns <- SumSquares(N)\nOUTPUT Ans` }
+    ];
+
+    const DEFAULT_PALETTE_WIDTH = 260, DEFAULT_RIGHT_WIDTH = 400, MIN_PALETTE_WIDTH = 110, MIN_RIGHT_WIDTH = 135, MIN_SPLIT_HEIGHT = 85;
+    const SETTINGS_STORAGE_KEY = 'nepal_pseudo_settings_v1', CODE_STORAGE_KEY = 'nepal_pseudo_code_v1';
+    function saveCode(val) { try { localStorage.setItem(CODE_STORAGE_KEY, val); } catch (e) {} }
+    function loadSavedCode() { try { return localStorage.getItem(CODE_STORAGE_KEY); } catch (e) { return null; } }
+
+    const state = {
+      mode: 'block', focus: false, paletteOpen: true, inspectorsOpen: true, catalogOpen: false,
+      declarationsRequired: false, speed: 320, activeTab: 'tabMemory',
+      sizes: { paletteWidth: DEFAULT_PALETTE_WIDTH, rightDockWidth: DEFAULT_RIGHT_WIDTH, inspectorSplitRatio: 0.5, consoleHeight: 225, consoleFocusWidth: '44%', displayScale: 1 },
+      running: false, paused: false, skipToIO: false, executionId: 0, pc: 0, lines: [], program: null,
+      memory: {}, arrays: {}, files: {}, loopStack: [], caseStack: [], callStack: [], traceHistory: [],
+      pendingInputResolver: null, errorLineIdx: -1, execLineIdx: -1
+    };
+
+    const $ = id => document.getElementById(id);
+    const mobileBackdrop = $('mobileBackdrop'), codeTextarea = $('codeTextarea'), lineNumbers = $('lineNumbers'), manualLineOverlay = $('manualLineOverlay');
+    const textEditorWrap = $('textEditorWrap'), blockEditorWrap = $('blockEditorWrap'), logicStack = $('logicStack');
+    const blockPalette = $('blockPalette'), paletteResizer = $('paletteResizer'), rightDock = $('rightDock'), rightDockResizer = $('rightDockResizer');
+    const inspectorSection = $('inspectorSection'), rightSplitResizer = $('rightSplitResizer'), catalogSection = $('catalogSection'), catalogBody = $('catalogBody'), catalogSearch = $('catalogSearch');
+    const btnToggleLeftPanel = $('btnToggleLeftPanel'), btnToggleRightPanel = $('btnToggleRightPanel'), btnToggleCatalog = $('btnToggleCatalog');
+    const btnCollapsePalette = $('btnCollapsePalette'), btnCollapseInspectors = $('btnCollapseInspectors'), btnCollapseCatalog = $('btnCollapseCatalog'), btnMobileAddBlock = $('btnMobileAddBlock');
+    const fileMenuDropdown = $('fileMenuDropdown'), fileMenuContent = $('fileMenuContent'), btnFileMenu = $('btnFileMenu'), btnImport = $('btnImport'), fileImporter = $('fileImporter'), btnExportTxt = $('btnExportTxt'), btnExportMd = $('btnExportMd');
+    const presetDropdown = $('presetDropdown'), btnPresetMenu = $('btnPresetMenu'), presetBtnLabel = $('presetBtnLabel'), presetMenuContent = $('presetMenuContent');
+    const btnSwitchBlocks = $('btnSwitchBlocks'), btnSwitchText = $('btnSwitchText'), btnFormatCode = $('btnFormatCode');
+    const btnRun = $('btnRun'), btnStep = $('btnStep'), btnSkipIO = $('btnSkipIO'), btnResetConsole = $('btnResetConsole'), btnUndo = $('btnUndo'), btnClearCode = $('btnClearCode'), btnFocus = $('btnFocus');
+    const chkDeclarations = $('chkDeclarations'), speedSlider = $('speedSlider'), centerWorkspace = $('centerWorkspace'), consoleResizer = $('consoleResizer'), consolePanel = $('consolePanel');
+    const consoleOutput = $('consoleOutput'), consoleInput = $('consoleInput'), btnSubmitInput = $('btnSubmitInput'), runStatusBadge = $('runStatusBadge'), btnSampleInput = $('btnSampleInput');
+    const memoryTableBody = $('memoryTableBody'), arraysContainer = $('arraysContainer'), traceTableBody = $('traceTableBody'), traceWrap = $('traceWrap'), pythonCodeView = $('pythonCodeView'), flowchartSvg = $('flowchartSvg');
+
+    const undoState = { stack: [], current: '', lastInputAt: 0, restoring: false };
+    function pushUndoSnapshot(newVal, isTyping = false) {
+      if (undoState.restoring || newVal === undoState.current) return;
+      const now = Date.now();
+      if (!isTyping || now - undoState.lastInputAt > 450) {
+        undoState.stack.push(undoState.current);
+        if (undoState.stack.length > 80) undoState.stack.shift();
       }
-      const clean = [];
-      for (const p of pts) {
-        const rp = [Math.round(p[0]), Math.round(p[1])];
-        if (!clean.length || clean[clean.length - 1][0] !== rp[0] || clean[clean.length - 1][1] !== rp[1]) clean.push(rp);
+      if (isTyping) undoState.lastInputAt = now;
+      undoState.current = newVal;
+      btnUndo.disabled = undoState.stack.length === 0;
+    }
+
+    function performUndo() {
+      if (flowEd.open && flowEd.undoStack.length > 0) { flowEd.undo(); return; }
+      if (undoState.stack.length === 0) return;
+      const prev = undoState.stack.pop();
+      undoState.restoring = true; undoState.current = prev;
+      clearErrorHighlight(); codeTextarea.value = prev; saveCode(prev);
+      updateLineNumbers(); renderTextToBlocks(prev); syncCodeToInspectors();
+      btnUndo.disabled = undoState.stack.length === 0; undoState.restoring = false;
+    }
+    btnUndo.addEventListener('click', performUndo);
+    window.addEventListener('keydown', (e) => {
+      const tag = document.activeElement?.tagName;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        if (document.activeElement === consoleInput || document.activeElement === catalogSearch) return;
+        if (flowEd.open && tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); flowEd.undo(); return; }
+        if (state.mode === 'block' && tag !== 'INPUT' && tag !== 'TEXTAREA') { e.preventDefault(); performUndo(); }
       }
-      return clean;
-    }
-    const pointsToSvgPath = pts => pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]).join(' ');
-    function arrowHeadPoints(x, y, dir) {
-      const sz = 6;
-      if (dir === 'top') return `${x},${y} ${x-sz+1},${y-sz-2} ${x+sz-1},${y-sz-2}`;
-      if (dir === 'bottom') return `${x},${y} ${x-sz+1},${y+sz+2} ${x+sz-1},${y+sz+2}`;
-      if (dir === 'left') return `${x},${y} ${x-sz-2},${y-sz+1} ${x-sz-2},${y+sz-1}`;
-      return `${x},${y} ${x+sz+2},${y-sz+1} ${x+sz+2},${y+sz-1}`;
+    });
+
+    function isMobileView() { return window.matchMedia('(max-width: 860px)').matches || window.innerWidth <= 860; }
+    function updateMobileBackdrop() {
+      if (!isMobileView()) { mobileBackdrop.classList.remove('active'); return; }
+      const anyFlow = flowEd.open && (flowEd.leftOpen || flowEd.rightOpen);
+      const anyDrawer = (!flowEd.open && (state.paletteOpen || state.inspectorsOpen || state.catalogOpen)) || anyFlow;
+      mobileBackdrop.classList.toggle('active', anyDrawer);
     }
 
-    function measureFlowText(txt, sc = 1) {
-      _flowMeasureCtx.font = `600 ${Number((11 * sc).toFixed(1))}px 'JetBrains Mono', monospace`;
-      return _flowMeasureCtx.measureText(String(txt)).width;
-    }
-    function calcNodeDims(type, text, sc = 1) {
-      const lines = String(text || '').split('\n'), maxTw = Math.max(60 * sc, ...lines.map(l => measureFlowText(l, sc)));
-      if (type === 'decision') return { w: Math.max(150 * sc, Math.ceil(maxTw + 68 * sc)), h: Math.max(58 * sc, Math.ceil((44 + lines.length * 14) * sc)) };
-      return { w: Math.max(132 * sc, Math.ceil(maxTw + (type === 'io' ? 56 : 42) * sc)), h: Math.max(42 * sc, Math.ceil((26 + lines.length * 16) * sc)) };
-    }
-    function nodePortPos(n, d) { return d === 'top' ? [n.x+n.w/2, n.y] : d === 'bottom' ? [n.x+n.w/2, n.y+n.h] : d === 'left' ? [n.x, n.y+n.h/2] : [n.x+n.w, n.y+n.h/2]; }
-    function nodeColors(t) {
-      if (t === 'start' || t === 'end') return { fill: '#3b0764', stroke: '#a855f7', text: '#f8fafc' };
-      if (t === 'decision') return { fill: '#451a03', stroke: '#fbbf24', text: '#ffffff' };
-      if (t === 'io') return { fill: '#064e3b', stroke: '#34d399', text: '#f8fafc' };
-      if (t === 'sub') return { fill: '#31102f', stroke: '#fb7185', text: '#f8fafc' };
-      return { fill: '#0f2942', stroke: '#60a5fa', text: '#e2e8f0' };
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({
+          mode: state.mode, focus: state.focus, paletteOpen: state.paletteOpen,
+          inspectorsOpen: state.inspectorsOpen, catalogOpen: state.catalogOpen,
+          declarationsRequired: state.declarationsRequired, speed: state.speed,
+          activeTab: state.activeTab, sizes: state.sizes
+        }));
+      } catch (e) {}
     }
 
-    function drawNodeShapeSvg(n, sel, act, err, sc = 1) {
-      const { x, y, w, h, type, text } = n, c = nodeColors(type);
-      const st = err ? '#ef4444' : (sel || act ? '#ffffff' : c.stroke), fl = err ? '#7f1d1d' : c.fill, sw = sel || act || err ? 2.6 : 1.6;
-      const fs = Number((11 * sc).toFixed(1));
-      let sh = '';
-      if (type === 'start' || type === 'end') sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
-      else if (type === 'decision') sh = `<polygon points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
-      else if (type === 'io') sh = `<polygon points="${x+15},${y} ${x+w},${y} ${x+w-15},${y+h} ${x},${y+h}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
-      else if (type === 'sub') sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/><line x1="${x+10}" y1="${y}" x2="${x+10}" y2="${y+h}" stroke="${st}" stroke-width="1.2"/><line x1="${x+w-10}" y1="${y}" x2="${x+w-10}" y2="${y+h}" stroke="${st}" stroke-width="1.2"/>`;
-      else sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
-      const ls = String(text || '').split('\n'), step = 16 * sc, ty0 = y + h / 2 - ((ls.length - 1) * (step / 2)) + 4 * sc;
-      return sh + ls.map((ln, i) => `<text x="${x+w/2}" y="${ty0+i*step}" fill="${c.text}" font-size="${fs}" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle" style="pointer-events:none;">${escapeXml(ln)}</text>`).join('');
+    function getCodeLineHeight() { return Math.round(20 * (state.sizes.displayScale || 1)); }
+    const getLineH = getCodeLineHeight;
+
+    function applyDisplayScale() {
+      const scale = Math.max(0.8, Math.min(1.5, Number(state.sizes.displayScale) || 1));
+      state.sizes.displayScale = Number(scale.toFixed(2));
+      document.documentElement.style.setProperty('--display-scale', String(state.sizes.displayScale));
+      const lh = getLineH();
+      document.documentElement.style.setProperty('--code-line', `${lh}px`);
+      codeTextarea.style.lineHeight = `${lh}px`; lineNumbers.style.lineHeight = `${lh}px`; manualLineOverlay.style.height = `${lh}px`;
+      $('btnZoomOut').disabled = state.sizes.displayScale <= 0.8; $('btnZoomIn').disabled = state.sizes.displayScale >= 1.5;
+      if (typeof syncManualOverlayPosition === 'function') syncManualOverlayPosition();
+      if (typeof flowEd !== 'undefined' && flowEd.open) flowEd.render();
+    }
+    function changeDisplayScale(delta) { state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(((state.sizes.displayScale || 1) + delta).toFixed(2)))); applyDisplayScale(); saveSettings(); }
+    $('btnZoomOut').addEventListener('click', () => changeDisplayScale(-0.1));
+    $('btnZoomIn').addEventListener('click', () => changeDisplayScale(0.1));
+
+    function applySavedSizes() {
+      applyDisplayScale();
+      if (!isMobileView()) { blockPalette.style.width = `${state.sizes.paletteWidth || DEFAULT_PALETTE_WIDTH}px`; rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`; }
+      if (isFocusHorizontal()) { consolePanel.style.width = state.sizes.consoleFocusWidth || '44%'; consolePanel.style.height = '100%'; }
+      else { consolePanel.style.width = ''; consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`; }
     }
 
-    function renderOrthoEdgeSvg(e, nMap, selId = null, interactive = false, lane = 0) {
-      const fn = nMap[e.fromId], tn = nMap[e.toId]; if (!fn || !tn) return '';
-      const [x1, y1] = nodePortPos(fn, e.fromDir), [x2, y2] = nodePortPos(tn, e.toDir);
-      const pts = orthoPoints(x1, y1, e.fromDir, x2, y2, e.toDir, lane), d = pointsToSvgPath(pts), isSel = selId && e.id === selId;
-      const st = isSel ? '#ffffff' : '#94a3b8', sw = isSel ? 2.6 : 1.7;
-      let lbl = '';
-      if (e.label) {
-        const lx = pts.length >= 2 ? Math.round((pts[0][0] + pts[1][0]) / 2) : x1, ly = pts.length >= 2 ? Math.round((pts[0][1] + pts[1][1]) / 2) : y1, lw = e.label.length * 7 + 12;
-        lbl = `<rect x="${lx-lw/2}" y="${ly-9}" width="${lw}" height="18" rx="4" fill="#18181b" stroke="${isSel?'#fff':'#2a2a2e'}" stroke-width="1"/><text x="${lx}" y="${ly+3.5}" fill="${e.label==='Yes'?'#34d399':e.label==='No'?'#fb7185':'#e2e8f0'}" font-size="10" font-family="'Lexend Giga', sans-serif" font-weight="600" text-anchor="middle" style="pointer-events:none;">${escapeXml(e.label)}</text>`;
+    function loadSettings() {
+      try {
+        const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        if (saved.mode === 'block' || saved.mode === 'manual') state.mode = saved.mode;
+        if (typeof saved.paletteOpen === 'boolean') state.paletteOpen = saved.paletteOpen;
+        if (typeof saved.inspectorsOpen === 'boolean') state.inspectorsOpen = saved.inspectorsOpen;
+        if (typeof saved.catalogOpen === 'boolean') state.catalogOpen = saved.catalogOpen;
+        if (typeof saved.focus === 'boolean') state.focus = isMobileView() ? false : saved.focus;
+        if (typeof saved.declarationsRequired === 'boolean') state.declarationsRequired = saved.declarationsRequired;
+        if (typeof saved.speed === 'number') state.speed = Math.max(10, Math.min(600, saved.speed));
+        if (typeof saved.activeTab === 'string' && $(saved.activeTab)) state.activeTab = saved.activeTab;
+        if (saved.sizes && typeof saved.sizes === 'object') state.sizes = { ...state.sizes, ...saved.sizes };
+        chkDeclarations.checked = state.declarationsRequired;
+        speedSlider.value = state.speed;
+        document.querySelectorAll('.tab-btn, .tab-content').forEach(x => x.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-tab="${state.activeTab}"]`)?.classList.add('active');
+        $(state.activeTab)?.classList.add('active');
+        return true;
+      } catch (e) { return false; }
+    }
+
+    function syncPanelLayout(resetSplit = false) {
+      if (flowEd.open) {
+        $('flowLeftSidebar').classList.toggle('collapsed', !flowEd.leftOpen);
+        $('flowLeftResizer').classList.toggle('hidden', !flowEd.leftOpen);
+        $('flowRightSidebar').classList.toggle('collapsed', !flowEd.rightOpen);
+        $('flowRightResizer').classList.toggle('hidden', !flowEd.rightOpen);
+        btnToggleLeftPanel.classList.toggle('active-toggle', flowEd.leftOpen);
+        btnToggleRightPanel.classList.toggle('active-toggle', flowEd.rightOpen);
+        updateFlowRestorers();
+        updateMobileBackdrop();
+        return;
       }
-      const hit = interactive ? `<path class="flow-edge-hit" data-edge-id="${e.id}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>` : '';
-      return `<g class="flow-edge-g" data-edge-id="${e.id}"><path d="${d}" fill="none" stroke="${st}" stroke-width="${sw}" stroke-linejoin="miter" style="pointer-events:none;"/><polygon points="${arrowHeadPoints(x2,y2,e.toDir)}" fill="${st}" style="pointer-events:none;"/>${hit}${lbl}</g>`;
+      blockPalette.classList.toggle('collapsed', !state.paletteOpen); paletteResizer.classList.toggle('hidden', !state.paletteOpen);
+      btnToggleLeftPanel.classList.toggle('active-toggle', state.paletteOpen);
+      if (isMobileView() && state.paletteOpen && (state.inspectorsOpen || state.catalogOpen)) state.paletteOpen = false;
+      const rightOpen = state.inspectorsOpen || state.catalogOpen;
+      rightDock.classList.toggle('collapsed', !rightOpen); rightDockResizer.classList.toggle('hidden', !rightOpen);
+      inspectorSection.classList.toggle('collapsed', !state.inspectorsOpen); catalogSection.classList.toggle('collapsed', !state.catalogOpen);
+      btnToggleRightPanel.classList.toggle('active-toggle', state.inspectorsOpen); btnToggleCatalog.classList.toggle('active-toggle', state.catalogOpen);
+      const bothOpen = state.inspectorsOpen && state.catalogOpen;
+      rightSplitResizer.classList.toggle('hidden', !bothOpen);
+      if (bothOpen) {
+        if (resetSplit) state.sizes.inspectorSplitRatio = 0.5;
+        inspectorSection.style.flex = `0 0 ${Math.max(15, Math.min(85, (state.sizes.inspectorSplitRatio || 0.5) * 100))}%`;
+        catalogSection.style.flex = '1 1 auto';
+      } else { inspectorSection.style.flex = '1 1 auto'; catalogSection.style.flex = '1 1 auto'; }
+      if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') {
+        requestAnimationFrame(() => { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); });
+      }
+      updateMobileBackdrop();
     }
 
-    function buildFlowGraphFromCode(pseudo, sc = 1) {
-      const items = []; pseudo.split('\n').forEach((r, idx) => { const t = r.trim(); if (t && !t.startsWith('//')) items.push({ t, lineIdx: idx }); });
-      let nid = 1; const nodes = [], edges = [];
-      const addNode = (type, text, x, y, lineIdx = -1) => { const d = calcNodeDims(type, text, sc), n = { id: 'n'+(nid++), type, text, x: Math.round(x-d.w/2), y: Math.round(y), w: d.w, h: d.h, lineIdx }; nodes.push(n); return n; };
-      const addEdge = (fromId, fromDir, toId, toDir, label = '') => edges.push({ id: 'e'+(edges.length+1), fromId, fromDir, toId, toDir, label });
-      const startN = addNode('start', 'Start', 420, 40, -1);
-      if (!items.length) { const endN = addNode('end', 'End', 420, 140, -1); addEdge(startN.id, 'bottom', endN.id, 'top'); return { nodes, edges }; }
+    function setPaletteOpen(open) {
+      if (flowEd.open) { if (open && isMobileView()) flowEd.rightOpen = false; flowEd.leftOpen = open; syncPanelLayout(); return; }
+      if (open && state.focus) setFocusMode(false);
+      if (open && isMobileView()) { state.inspectorsOpen = false; state.catalogOpen = false; }
+      state.paletteOpen = open;
+      if (open && !isMobileView()) blockPalette.style.width = `${state.sizes.paletteWidth || DEFAULT_PALETTE_WIDTH}px`;
+      syncPanelLayout(); saveSettings();
+    }
+    function setInspectorsOpen(open) {
+      if (flowEd.open) { if (open && isMobileView()) flowEd.leftOpen = false; flowEd.rightOpen = open; syncPanelLayout(); return; }
+      if (open && state.focus) setFocusMode(false);
+      const wasOpen = state.inspectorsOpen, rightWasClosed = !state.inspectorsOpen && !state.catalogOpen;
+      if (open && isMobileView()) state.paletteOpen = false;
+      state.inspectorsOpen = open;
+      if (open && rightWasClosed && !isMobileView()) rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`;
+      syncPanelLayout(open && !wasOpen && state.catalogOpen); saveSettings();
+    }
+    function setCatalogOpen(open) {
+      if (flowEd.open) flowEd.close();
+      if (open && state.focus) setFocusMode(false);
+      const wasOpen = state.catalogOpen, rightWasClosed = !state.inspectorsOpen && !state.catalogOpen;
+      if (open && isMobileView()) state.paletteOpen = false;
+      state.catalogOpen = open;
+      if (open && rightWasClosed && !isMobileView()) rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`;
+      syncPanelLayout(open && !wasOpen && state.inspectorsOpen); saveSettings();
+    }
 
-      function parseSeq(startIdx, cx, startY, stopRe) {
-        let i = startIdx, y = startY, entry = null, exits = [], maxW = 240;
-        const linkPrev = n => { if (!entry) entry = n; exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', n.id, ex.toDir||'top', ex.label||'')); exits = [{ id: n.id, dir: 'bottom' }]; };
-        while (i < items.length) {
-          const { t, lineIdx } = items[i], u = t.toUpperCase();
-          if (stopRe && stopRe.test(u)) break;
-          if (/^IF\s+(.+?)\s+THEN$/i.test(t)) {
-            const dec = addNode('decision', t.match(/^IF\s+(.+?)\s+THEN$/i)[1] + '?', cx, y, lineIdx); linkPrev(dec);
-            const yesR = parseSeq(i+1, cx, y+dec.h+44, /^(ELSEIF\b|ELSE$|ENDIF$)/i);
-            if (yesR.entry) addEdge(dec.id, 'bottom', yesR.entry.id, 'top', 'Yes');
-            let noEx = [], ni = yesR.nextIdx; const noX = cx + Math.max(250, Math.round(yesR.width/2 + 170));
-            if (ni < items.length && /^ELSE$/i.test(items[ni].t.trim())) {
-              const noR = parseSeq(ni+1, noX, y+dec.h+44, /^ENDIF$/i);
-              if (noR.entry) { addEdge(dec.id, 'right', noR.entry.id, 'top', 'No'); noEx = noR.exits; } else noEx = [{ id: dec.id, dir: 'right', label: 'No' }];
-              ni = noR.nextIdx; y = Math.max(yesR.endY, noR.endY) + 20; maxW = Math.max(maxW, (noX-cx)+noR.width);
-            } else { noEx = [{ id: dec.id, dir: 'right', label: 'No' }]; y = yesR.endY + 20; }
-            if (ni < items.length && /^ENDIF$/i.test(items[ni].t.trim())) ni++;
-            exits = [...(yesR.entry ? yesR.exits : [{ id: dec.id, dir: 'bottom', label: 'Yes' }]), ...noEx];
-            i = Math.max(i + 1, ni); continue;
-          }
-          if (/^WHILE\s+(.+?)\s+DO$/i.test(t)) {
-            const dec = addNode('decision', t.match(/^WHILE\s+(.+?)\s+DO$/i)[1] + '?', cx, y, lineIdx); linkPrev(dec);
-            const bR = parseSeq(i+1, cx, y+dec.h+44, /^ENDWHILE$/i);
-            if (bR.entry) { addEdge(dec.id, 'bottom', bR.entry.id, 'top', 'Yes'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', dec.id, 'left')); }
-            exits = [{ id: dec.id, dir: 'right', label: 'No' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
-          }
-          if (/^REPEAT$/i.test(u)) {
-            const bR = parseSeq(i+1, cx, y, /^UNTIL\b/i);
-            const uCond = (bR.nextIdx < items.length && /^UNTIL\s+(.+)$/i.test(items[bR.nextIdx].t)) ? items[bR.nextIdx].t.match(/^UNTIL\s+(.+)$/i)[1] + '?' : 'Done?';
-            const uN = addNode('decision', uCond, cx, bR.endY, bR.nextIdx < items.length ? items[bR.nextIdx].lineIdx : lineIdx);
-            if (bR.entry) {
-              if (!entry) entry = bR.entry;
-              exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', bR.entry.id, 'top', ex.label||''));
-              bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', uN.id, 'top', ex.label||''));
-              addEdge(uN.id, 'left', bR.entry.id, 'left', 'No');
-            } else linkPrev(uN);
-            exits = [{ id: uN.id, dir: 'bottom', label: 'Yes' }]; y = uN.y + uN.h + 44; i = Math.max(i + 1, bR.nextIdx + 1); continue;
-          }
-          if (/^FOR\s+/i.test(t)) {
-            const subN = addNode('sub', t, cx, y, lineIdx); linkPrev(subN);
-            const bR = parseSeq(i+1, cx, y+subN.h+44, /^NEXT\b/i);
-            if (bR.entry) { addEdge(subN.id, 'bottom', bR.entry.id, 'top', 'Loop'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', subN.id, 'left')); }
-            exits = [{ id: subN.id, dir: 'right', label: 'Done' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
-          }
-          let nT = 'process';
-          if (/^(INPUT|OUTPUT|OPENFILE|READFILE|WRITEFILE|CLOSEFILE)\b/i.test(t)) nT = 'io';
-          else if (/^(PROCEDURE|FUNCTION|CALL|RETURN|ENDPROCEDURE|ENDFUNCTION)\b/i.test(t)) nT = 'sub';
-          else if (/^(CASE|ENDCASE|ELSEIF)\b/i.test(t)) nT = 'decision';
-          const n = addNode(nT, t, cx, y, lineIdx); linkPrev(n); y += n.h + 42; i++;
+    btnToggleLeftPanel.addEventListener('click', () => setPaletteOpen(flowEd.open ? !flowEd.leftOpen : !state.paletteOpen));
+    btnCollapsePalette.addEventListener('click', () => setPaletteOpen(false));
+    btnMobileAddBlock.addEventListener('click', () => setPaletteOpen(true));
+    btnToggleRightPanel.addEventListener('click', () => setInspectorsOpen(flowEd.open ? !flowEd.rightOpen : !state.inspectorsOpen));
+    btnCollapseInspectors.addEventListener('click', () => setInspectorsOpen(false));
+    btnToggleCatalog.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
+    btnCollapseCatalog.addEventListener('click', () => setCatalogOpen(false));
+
+    mobileBackdrop.addEventListener('click', () => {
+      if (isMobileView()) {
+        if (flowEd.open) { flowEd.leftOpen = flowEd.rightOpen = false; syncPanelLayout(); }
+        else { state.paletteOpen = state.inspectorsOpen = state.catalogOpen = false; syncPanelLayout(); }
+      }
+    });
+
+    function makeColResizer(resizerEl, panelEl, isLeft, minW, onCollapse) {
+      function start(e) {
+        e.preventDefault(); resizerEl.classList.add('dragging'); panelEl.classList.add('no-transition'); document.body.style.userSelect = 'none';
+        const sx = e.type.includes('touch') ? e.touches[0].clientX : e.clientX, sw = panelEl.offsetWidth;
+        let done = false;
+        function move(ev) {
+          if (done) return;
+          const cx = ev.type.includes('touch') ? ev.touches[0].clientX : ev.clientX;
+          const nw = isLeft ? sw + (cx - sx) : sw + (sx - cx);
+          if (nw <= minW) { done = true; panelEl.classList.remove('no-transition'); onCollapse(); stop(); return; }
+          panelEl.style.width = `${Math.min(window.innerWidth * 0.5, nw)}px`;
         }
-        return { entry, exits, nextIdx: i, endY: y, width: maxW };
+        function stop() {
+          resizerEl.classList.remove('dragging'); panelEl.classList.remove('no-transition'); document.body.style.userSelect = '';
+          if (panelEl === blockPalette && state.paletteOpen) state.sizes.paletteWidth = panelEl.offsetWidth;
+          if (panelEl === rightDock && (state.inspectorsOpen || state.catalogOpen)) state.sizes.rightDockWidth = panelEl.offsetWidth;
+          saveSettings();
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
+        }
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
       }
-      const top = parseSeq(0, 420, startN.y + startN.h + 44, null);
-      if (top.entry) addEdge(startN.id, 'bottom', top.entry.id, 'top');
-      const endN = addNode('end', 'End', 420, Math.max(top.endY, startN.y + startN.h + 88), -1);
-      (top.entry ? top.exits : [{ id: startN.id, dir: 'bottom' }]).forEach(ex => addEdge(ex.id, ex.dir||'bottom', endN.id, 'top', ex.label||''));
-      return { nodes, edges };
+      resizerEl.addEventListener('mousedown', start); resizerEl.addEventListener('touchstart', start, { passive: false });
     }
+    makeColResizer(paletteResizer, blockPalette, true, MIN_PALETTE_WIDTH, () => setPaletteOpen(false));
+    makeColResizer(rightDockResizer, rightDock, false, MIN_RIGHT_WIDTH, () => { state.inspectorsOpen = state.catalogOpen = false; syncPanelLayout(); });
+    makeColResizer($('flowLeftResizer'), $('flowLeftSidebar'), true, 120, () => setPaletteOpen(false));
+    makeColResizer($('flowRightResizer'), $('flowRightSidebar'), false, 160, () => setInspectorsOpen(false));
 
-    const flowState = { zoom: 1, x: 0, y: 0, svgW: 400, svgH: 400, userInteracted: false };
-    const flowPointers = new Map(); let _flowLastPinch = null, _flowLastMid = null, _flowLastTap = 0;
-    function applyFlowTransform() {
-      const st = fById('flowchartStage'), w = fById('flowchartWrap'); if (!st || !w) return;
-      const vw = w.clientWidth || 360, vh = w.clientHeight || 360, sw = flowState.svgW * flowState.zoom, sh = flowState.svgH * flowState.zoom;
-      flowState.x = (sw <= vw - 24) ? Math.max(12, Math.min(vw - sw - 12, flowState.x)) : Math.max(vw - sw - 24, Math.min(24, flowState.x));
-      flowState.y = (sh <= vh - 56) ? Math.max(12, Math.min(vh - sh - 52, flowState.y)) : Math.max(vh - sh - 52, Math.min(24, flowState.y));
-      st.style.transform = `translate3d(${flowState.x}px, ${flowState.y}px, 0) scale(${flowState.zoom})`;
-    }
-    function fitFlowchart() {
-      const w = fById('flowchartWrap'); if (!w || w.clientWidth <= 0) return;
-      flowState.zoom = Number(Math.max(0.24, Math.min(1.0, (w.clientWidth - 24) / Math.max(1, flowState.svgW), ((w.clientHeight || 360) - 54) / Math.max(1, flowState.svgH))).toFixed(3));
-      flowState.x = Math.round((w.clientWidth - flowState.svgW * flowState.zoom) / 2); flowState.y = 14; applyFlowTransform();
-    }
-    function zoomFlowchart(f, fx = null, fy = null) {
-      const w = fById('flowchartWrap'); if (!w) return;
-      flowState.userInteracted = true;
-      const cx = fx ?? w.clientWidth / 2, cy = fy ?? w.clientHeight / 2, oz = flowState.zoom, nz = Math.max(0.2, Math.min(3, Number((oz * f).toFixed(3)))), r = nz / oz;
-      flowState.x = cx - (cx - flowState.x) * r; flowState.y = cy - (cy - flowState.y) * r; flowState.zoom = nz; applyFlowTransform();
-    }
-    (function initPreviewPanZoom() {
-      const w = fById('flowchartWrap'), bIn = fById('btnFlowZoomIn'), bOut = fById('btnFlowZoomOut');
-      [bIn, bOut, fById('btnFlowFullscreen')].forEach(b => { b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
-      bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); }; bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
-      w.addEventListener('wheel', e => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault(); const r = w.getBoundingClientRect(); zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); return;
+    (function attachRightSplit() {
+      function start(e) {
+        e.preventDefault(); rightSplitResizer.classList.add('dragging'); document.body.style.userSelect = 'none';
+        const sy = e.type.includes('touch') ? e.touches[0].clientY : e.clientY, sh = inspectorSection.offsetHeight, dh = rightDock.clientHeight;
+        function move(ev) {
+          const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY, nh = sh + (cy - sy);
+          if (nh <= MIN_SPLIT_HEIGHT) { setInspectorsOpen(false); stop(); return; }
+          if (dh - nh - 7 <= MIN_SPLIT_HEIGHT) { setCatalogOpen(false); stop(); return; }
+          const r = Math.max(0.15, Math.min(0.85, nh / Math.max(1, dh)));
+          state.sizes.inspectorSplitRatio = r; inspectorSection.style.flex = `0 0 ${r * 100}%`;
         }
-        flowState.userInteracted = true; flowState.y -= e.deltaY; applyFlowTransform();
-      }, { passive: false });
-      w.addEventListener('pointerdown', e => {
-        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
-        const now = Date.now();
-        if (flowPointers.size === 0 && now - _flowLastTap < 280) { _flowLastTap = 0; flowState.userInteracted = false; fitFlowchart(); return; }
-        _flowLastTap = now; w.setPointerCapture(e.pointerId); flowPointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); w.classList.add('panning'); _flowLastPinch = null;
-      });
-      w.addEventListener('pointermove', e => {
-        if (!flowPointers.has(e.pointerId)) return;
-        const prev = flowPointers.get(e.pointerId); flowPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (flowPointers.size === 1) { flowState.userInteracted = true; flowState.x += e.clientX - prev.x; flowState.y += e.clientY - prev.y; applyFlowTransform(); }
-        else if (flowPointers.size === 2) {
-          const pts = Array.from(flowPointers.values()), dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), r = w.getBoundingClientRect();
-          const mid = { x: (pts[0].x + pts[1].x) / 2 - r.left, y: (pts[0].y + pts[1].y) / 2 - r.top };
-          if (_flowLastPinch && _flowLastMid && dist > 10) { flowState.x += mid.x - _flowLastMid.x; flowState.y += mid.y - _flowLastMid.y; zoomFlowchart(dist / _flowLastPinch, mid.x, mid.y); }
-          _flowLastPinch = dist; _flowLastMid = mid;
+        function stop() {
+          rightSplitResizer.classList.remove('dragging'); saveSettings(); document.body.style.userSelect = '';
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
         }
-      });
-      const end = e => { flowPointers.delete(e.pointerId); try { w.releasePointerCapture(e.pointerId); } catch (_) {} if (flowPointers.size < 2) _flowLastPinch = null; if (flowPointers.size === 0) w.classList.remove('panning'); };
-      w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
+      }
+      rightSplitResizer.addEventListener('mousedown', start); rightSplitResizer.addEventListener('touchstart', start, { passive: false });
     })();
 
-    function renderFlowchartFromCode(pseudo, activeLineIdx = -1, errorLineIdx = -1) {
-      const g = buildFlowGraphFromCode(pseudo), nMap = {}; g.nodes.forEach(n => nMap[n.id] = n);
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      g.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
-      const offX = 75 - minX, offY = 24 - minY; g.nodes.forEach(n => { n.x += offX; n.y += offY; });
-      flowState.svgW = Math.max(320, Math.ceil((maxX - minX) + 150)); flowState.svgH = Math.max(160, Math.ceil((maxY - minY) + 56));
-      flowchartSvg.setAttribute('width', flowState.svgW); flowchartSvg.setAttribute('height', flowState.svgH); flowchartSvg.setAttribute('viewBox', `0 0 ${flowState.svgW} ${flowState.svgH}`);
-      let lane = 0;
-      flowchartSvg.innerHTML = g.edges.map(e => renderOrthoEdgeSvg(e, nMap, null, false, (e.toDir==='left'||e.toDir==='right') ? lane++ : 0)).join('')
-        + g.nodes.map(n => drawNodeShapeSvg(n, false, n.lineIdx >= 0 && n.lineIdx === activeLineIdx, n.lineIdx >= 0 && n.lineIdx === errorLineIdx)).join('');
-      if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
-      if (flowEd.open) flowEd.render();
+    function isFocusHorizontal() { return state.focus && !isMobileView(); }
+    function startConsoleResize(e) {
+      e.preventDefault(); consoleResizer.classList.add('dragging'); consolePanel.classList.add('no-transition'); document.body.style.userSelect = 'none';
+      const isT = e.type.includes('touch'), sy = isT ? e.touches[0].clientY : e.clientY, sx = isT ? e.touches[0].clientX : e.clientX, sh = consolePanel.offsetHeight, sw = consolePanel.offsetWidth;
+      function move(ev) {
+        const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY, cx = ev.type.includes('touch') ? ev.touches[0].clientX : ev.clientX;
+        if (isFocusHorizontal()) { const nw = Math.max(180, Math.min(centerWorkspace.clientWidth - 190, sw + (sx - cx))); consolePanel.style.width = `${nw}px`; state.sizes.consoleFocusWidth = `${nw}px`; }
+        else { const nh = Math.max(75, Math.min(centerWorkspace.clientHeight * 0.82, sh + (sy - cy))); consolePanel.style.height = `${nh}px`; state.sizes.consoleHeight = nh; }
+      }
+      function stop() {
+        consoleResizer.classList.remove('dragging'); consolePanel.classList.remove('no-transition'); saveSettings(); document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+        window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
+      }
+      window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+      window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
     }
+    consoleResizer.addEventListener('mousedown', startConsoleResize); consoleResizer.addEventListener('touchstart', startConsoleResize, { passive: false });
 
-    // --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
-    const flowEd = {
-      open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
-      nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
-      zoom: 1, panX: 0, panY: 0, undoStack: [], nid: 500
-    };
-    const flowOverlay = fById('flowEditorOverlay'), flowCanvasWrap = fById('flowCanvasWrap'), flowStage = fById('flowEditorStage'), flowSvg = fById('flowEditorSvg');
-    const snap20 = v => Math.round(v / 20) * 20;
-    const flowNMap = () => { const m = {}; flowEd.nodes.forEach(n => m[n.id] = n); return m; };
-    function pushFlowUndo() { flowEd.undoStack.push(JSON.stringify({ nodes: flowEd.nodes, edges: flowEd.edges })); if (flowEd.undoStack.length > 60) flowEd.undoStack.shift(); btnUndo.disabled = false; }
-
-    function graphToPseudocode(nodes, edges) {
-      if (!nodes.length) return '';
-      const nMap = {}; nodes.forEach(n => nMap[n.id] = n);
-      const outMap = {}; nodes.forEach(n => outMap[n.id] = []);
-      edges.forEach(e => { if (nMap[e.fromId] && nMap[e.toId]) outMap[e.fromId].push(e); });
-      const startN = nodes.find(n => n.type === 'start') || nodes[0], backTargets = new Set(), vis = new Set(), onStk = new Set();
-      function dfs(id) { vis.add(id); onStk.add(id); for (const e of (outMap[id]||[])) { if (onStk.has(e.toId)) backTargets.add(e.toId); else if (!vis.has(e.toId)) dfs(e.toId); } onStk.delete(id); }
-      dfs(startN.id);
-      const used = new Set(), lines = []; let indent = 0; const emit = s => lines.push('  '.repeat(indent) + s);
-      function reach(sid, stop) { const r = new Set(), q = [sid]; while (q.length) { const c = q.shift(); if (!c || r.has(c) || stop.has(c)) continue; r.add(c); (outMap[c]||[]).forEach(e => { if (!backTargets.has(e.toId)) q.push(e.toId); }); } return r; }
-      const cleanCond = s => s.trim().replace(/\?$/, '').trim();
-      function walk(nid, stop) {
-        let cur = nid, guard = 0;
-        while (cur && !stop.has(cur) && !used.has(cur) && guard++ < 250) {
-          const n = nMap[cur]; if (!n) break;
-          used.add(cur); const outs = outMap[cur] || [];
-          if (n.type === 'start' || n.type === 'end') { cur = outs[0]?.toId || null; continue; }
-          if (n.type === 'decision') {
-            const cond = cleanCond(n.text), yesE = outs.find(e => e.label === 'Yes' || e.fromDir === 'bottom') || outs[0], noE = outs.find(e => e !== yesE && (e.label === 'No' || e.fromDir === 'right' || e.fromDir === 'left')) || outs[1];
-            if (backTargets.has(cur) && yesE && noE) {
-              emit(`WHILE ${cond} DO`); indent++; walk(yesE.toId, new Set([...stop, cur, noE.toId])); indent = Math.max(0, indent-1); emit('ENDWHILE'); cur = noE.toId; continue;
-            }
-            if (yesE && noE) {
-              const rY = reach(yesE.toId, stop), rN = reach(noE.toId, stop); let merge = null;
-              for (const id of rY) { if (rN.has(id)) { merge = id; break; } }
-              const subStop = new Set([...stop, ...(merge ? [merge] : [])]);
-              emit(`IF ${cond} THEN`); indent++; walk(yesE.toId, subStop); indent = Math.max(0, indent-1);
-              if (noE.toId !== merge && !used.has(noE.toId)) { emit('ELSE'); indent++; walk(noE.toId, subStop); indent = Math.max(0, indent-1); }
-              emit('ENDIF'); cur = merge; continue;
-            }
-            emit(`IF ${cond} THEN`); if (yesE) { indent++; walk(yesE.toId, stop); indent = Math.max(0, indent-1); } emit('ENDIF'); break;
-          }
-          if (backTargets.has(cur) && n.type !== 'sub' && n.type !== 'decision' && !/^FOR\b/i.test(n.text)) {
-            emit('REPEAT'); indent++; emit(n.text); cur = outs[0]?.toId || null;
-            while (cur && !stop.has(cur) && !used.has(cur) && guard++ < 250) {
-              const cn = nMap[cur]; if (!cn) break; const couts = outMap[cur] || [];
-              if (cn.type === 'decision' && couts.some(e => e.toId === n.id || e.toId === cur)) {
-                used.add(cur); indent = Math.max(0, indent-1); emit(`UNTIL ${cleanCond(cn.text)}`);
-                cur = (couts.find(e => e.toId !== n.id && e.toId !== cur))?.toId || null; break;
-              }
-              used.add(cur); emit(cn.text); cur = couts[0]?.toId || null;
-            }
-            continue;
-          }
-          emit(n.text); cur = outs[0]?.toId || null;
+    const flowConsoleResizer = $('flowConsoleResizer');
+    if (flowConsoleResizer) {
+      function startFlowConsoleResize(e) {
+        e.preventDefault(); flowConsoleResizer.classList.add('dragging'); consolePanel.classList.add('no-transition'); document.body.style.userSelect = 'none';
+        const isT = e.type.includes('touch'), sy = isT ? e.touches[0].clientY : e.clientY, sh = consolePanel.offsetHeight;
+        function move(ev) {
+          const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY;
+          const maxH = Math.max(200, ($('flowEditorOverlay')?.clientHeight || window.innerHeight) * 0.65);
+          const nh = Math.max(75, Math.min(maxH, sh + (sy - cy)));
+          consolePanel.style.height = `${nh}px`; state.sizes.consoleHeight = nh;
         }
+        function stop() {
+          flowConsoleResizer.classList.remove('dragging'); consolePanel.classList.remove('no-transition'); saveSettings(); document.body.style.userSelect = '';
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
+        }
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
       }
-      walk(startN.id, new Set());
-      const extra = nodes.filter(n => !used.has(n.id) && n.type !== 'start' && n.type !== 'end');
-      if (extra.length) { if (lines.length) lines.push(''); extra.forEach(n => lines.push(n.text)); }
-      return lines.join('\n');
+      flowConsoleResizer.addEventListener('mousedown', startFlowConsoleResize);
+      flowConsoleResizer.addEventListener('touchstart', startFlowConsoleResize, { passive: false });
     }
 
-    function applyFlowEdTransform() {
-      if (!flowStage || !flowCanvasWrap) return;
-      flowStage.style.transform = `translate3d(${flowEd.panX}px, ${flowEd.panY}px, 0) scale(${flowEd.zoom})`;
-      const gs = Math.round(20 * flowEd.zoom); flowCanvasWrap.style.backgroundSize = `${gs}px ${gs}px`; flowCanvasWrap.style.backgroundPosition = `${flowEd.panX}px ${flowEd.panY}px`;
-    }
-    function fitFlowEd() {
-      if (!flowEd.nodes.length || !flowCanvasWrap) return;
-      const vw = flowCanvasWrap.clientWidth || 700, vh = flowCanvasWrap.clientHeight || 500;
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      flowEd.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
-      flowEd.zoom = Number(Math.max(0.35, Math.min(1.05, (vw-40)/Math.max(200, maxX-minX+120), (vh-40)/Math.max(200, maxY-minY+120))).toFixed(2));
-      flowEd.panX = Math.round((vw - (maxX + minX) * flowEd.zoom) / 2); flowEd.panY = Math.round(32 - minY * flowEd.zoom); applyFlowEdTransform();
-    }
+    $('btnConsoleExpand').onclick = () => {
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '62%'; state.sizes.consoleFocusWidth = '62%'; }
+      else { const h = Math.round((flowEd.open ? $('flowEditorOverlay').clientHeight : centerWorkspace.clientHeight) * 0.56); consolePanel.style.height = `${h}px`; state.sizes.consoleHeight = h; }
+      saveSettings();
+    };
+    $('btnConsoleShrink').onclick = () => {
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '240px'; state.sizes.consoleFocusWidth = '240px'; }
+      else { consolePanel.style.height = '95px'; state.sizes.consoleHeight = 95; }
+      saveSettings();
+    };
+    $('btnConsoleResetSize').onclick = () => {
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '44%'; state.sizes.consoleFocusWidth = '44%'; }
+      else { consolePanel.style.height = '225px'; state.sizes.consoleHeight = 225; }
+      saveSettings();
+    };
 
-    flowEd.render = function() {
-      if (!flowSvg) return;
-      const sc = state.sizes.displayScale || 1;
-      flowEd.nodes.forEach(n => { const d = calcNodeDims(n.type, n.text, sc); n.w = d.w; n.h = d.h; });
-      const nMap = flowNMap(); let maxX = 1200, maxY = 900;
-      flowEd.nodes.forEach(n => { maxX = Math.max(maxX, n.x+n.w+260); maxY = Math.max(maxY, n.y+n.h+260); });
-      flowSvg.setAttribute('width', maxX); flowSvg.setAttribute('height', maxY);
-      let lane = 0;
-      const edgesHtml = flowEd.edges.map(e => renderOrthoEdgeSvg(e, nMap, flowEd.selectedEdgeId, true, (e.toDir==='left'||e.toDir==='right') ? lane++ : 0)).join('');
-      let prevHtml = '';
-      if (flowEd.connectFrom && flowEd.previewPt && nMap[flowEd.connectFrom.nodeId]) {
-        const [x1, y1] = nodePortPos(nMap[flowEd.connectFrom.nodeId], flowEd.connectFrom.dir), [x2, y2] = flowEd.previewPt;
-        const tDir = Math.abs(y2-y1) >= Math.abs(x2-x1) ? (y2>=y1?'top':'bottom') : (x2>=x1?'left':'right');
-        const pts = orthoPoints(x1, y1, flowEd.connectFrom.dir, x2, y2, tDir);
-        prevHtml = `<path d="${pointsToSvgPath(pts)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5,4" style="pointer-events:none;"/><polygon points="${arrowHeadPoints(x2,y2,tDir)}" fill="#fff" style="pointer-events:none;"/>`;
+    function setFocusMode(enabled) {
+      if (isMobileView()) enabled = false;
+      state.focus = enabled; document.body.classList.toggle('focus-mode', state.focus); btnFocus.classList.toggle('active-toggle', state.focus);
+      if (state.focus) { consolePanel.style.width = state.sizes.consoleFocusWidth || '44%'; consolePanel.style.height = '100%'; }
+      else { consolePanel.style.width = ''; consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`; }
+      saveSettings();
+    }
+    btnFocus.addEventListener('click', () => setFocusMode(!state.focus));
+
+    function isCaseBranchLine(line) {
+      if (line.includes('<-') && !line.includes(':')) return false;
+      if (/^(OUTPUT|INPUT|IF|ELSEIF|ELSE|ENDIF|FOR|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|DECLARE|CONSTANT|CASE|ENDCASE|OPENFILE|READFILE|WRITEFILE|CLOSEFILE|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION|CALL|RETURN|\/\/)/i.test(line)) return false;
+      return /^OTHERWISE\b/i.test(line) || line.trim() === ':' || /^.*?:/.test(line);
+    }
+    function getCaseBranchBody(line) {
+      if (/^OTHERWISE\s*:?\s*(.*)$/i.test(line)) return (line.match(/^OTHERWISE\s*:?\s*(.*)$/i)[1] || '').trim();
+      let inQ = false, qC = '';
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if ((ch === '"' || ch === "'") && line[i - 1] !== '\\') { if (!inQ) { inQ = true; qC = ch; } else if (qC === ch) inQ = false; }
+        else if (ch === ':' && !inQ) return line.substring(i + 1).trim();
       }
-      const nodesHtml = flowEd.nodes.map(n => {
-        const isSel = n.id === flowEd.selectedNodeId, isAct = state.execLineIdx >= 0 && n.lineIdx === state.execLineIdx, isErr = state.errorLineIdx >= 0 && n.lineIdx === state.errorLineIdx;
-        const ports = ['top','right','bottom','left'].map(d => {
-          const [px, py] = nodePortPos(n, d), isSrc = flowEd.connectFrom?.nodeId === n.id && flowEd.connectFrom?.dir === d;
-          return `<circle class="flow-node-port" data-port-node="${n.id}" data-port-dir="${d}" cx="${px}" cy="${py}" r="${isSrc?7:5.5}" fill="${isSrc?'#fff':'#18181b'}" stroke="#fff" stroke-width="2"/>`;
-        }).join('');
-        return `<g class="flow-node-g ${isSel?'selected':''}" data-node-id="${n.id}">${drawNodeShapeSvg(n, isSel, isAct, isErr, sc)}${ports}</g>`;
-      }).join('');
-      flowSvg.innerHTML = edgesHtml + prevHtml + nodesHtml;
-      flowEd.renderEditBox();
-    };
+      return '';
+    }
+    function splitCaseBranch(line) {
+      if (/^OTHERWISE\b/i.test(line)) return { label: 'OTHERWISE', body: (line.match(/^OTHERWISE\s*:?\s*(.*)$/i)[1] || '').trim() };
+      let inQ = false, qC = '';
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if ((ch === '"' || ch === "'") && line[i - 1] !== '\\') { if (!inQ) { inQ = true; qC = ch; } else if (qC === ch) inQ = false; }
+        else if (ch === ':' && !inQ) return { label: line.substring(0, i).trim(), body: line.substring(i + 1).trim() };
+      }
+      return null;
+    }
 
-    flowEd.renderEditBox = function() {
-      const box = fById('flowEditBox'); if (!box) return;
-      const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId), se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
-      if (sn) {
-        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit (${sn.type})</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
-          <input type="text" class="flow-edit-input" id="flowNodeTxtInp" value="${escapeXml(sn.text)}" />
-          <select class="flow-edit-input" id="flowNodeTypeSel" style="padding:4px 6px;font-size:11px;">
-            <option value="process" ${sn.type==='process'?'selected':''}>Process</option><option value="decision" ${sn.type==='decision'?'selected':''}>Decision</option>
-            <option value="io" ${sn.type==='io'?'selected':''}>Input / Output</option><option value="sub" ${sn.type==='sub'?'selected':''}>Subroutine</option>
-            <option value="start" ${sn.type==='start'?'selected':''}>Start</option><option value="end" ${sn.type==='end'?'selected':''}>End</option>
-          </select>`;
-        const inp = fById('flowNodeTxtInp'); if (inp) inp.oninput = e => { sn.text = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
-        const sel = fById('flowNodeTypeSel'); if (sel) sel.onchange = e => { pushFlowUndo(); sn.type = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
-        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
-      } else if (se) {
-        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit Arrow</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
-          <div style="display:flex;gap:5px;"><button type="button" class="btn ${se.label===''?'active-toggle':''}" data-lbl="" style="flex:1">None</button><button type="button" class="btn ${se.label==='Yes'?'active-toggle':''}" data-lbl="Yes" style="flex:1">Yes</button><button type="button" class="btn ${se.label==='No'?'active-toggle':''}" data-lbl="No" style="flex:1">No</button></div>`;
-        box.querySelectorAll('button[data-lbl]').forEach(b => b.onclick = () => { pushFlowUndo(); se.label = b.dataset.lbl; flowEd.render(); flowEd.syncCodeFromGraph(); });
-        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
-      } else box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
-    };
-
-    flowEd.syncCodeFromGraph = function() {
-      const code = graphToPseudocode(flowEd.nodes, flowEd.edges);
-      codeTextarea.value = code; saveCode(code); undoState.current = code;
-      updateLineNumbers(); renderTextToBlocks(code); pythonCodeView.textContent = convertPseudocodeToPython(code);
-      flowEd.renderSideCode();
-    };
-
-    flowEd.renderSideCode = function() {
-      const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
-      if (!ta || !bp) return;
-      if (document.activeElement !== ta) ta.value = codeTextarea.value;
-      bp.innerHTML = '';
-      const ls = codeTextarea.value.split('\n').filter(l => l.trim());
-      if (!ls.length) { bp.innerHTML = '<div style="color:var(--text-muted);font-size:11px;">Empty</div>'; return; }
-      const meta = computeBlockIndents(ls);
-      ls.forEach((l, i) => {
-        const cls = classifyLine(l, meta[i].inCase), d = document.createElement('div');
-        d.className = `stack-block ${cls.type}` + (meta[i].indent > 0 ? ` indent-${Math.min(4, meta[i].indent)}` : '');
-        d.style.padding = '5px 8px 5px 10px';
-        d.innerHTML = `<span class="block-line-num">${i+1}</span><span style="font-size:11px">${escapeXml(l.trim())}</span>`;
-        bp.appendChild(d);
+    function normalizePseudocode(text) {
+      const expanded = [];
+      text.split('\n').forEach(r => {
+        let line = r.trim(); if (!line) return;
+        if (/^CASE\s+([a-zA-Z_]\w*)\s+OF$/i.test(line)) line = `CASE OF ${line.match(/^CASE\s+([a-zA-Z_]\w*)\s+OF$/i)[1]}`;
+        if (/^ENCASE$/i.test(line)) line = 'ENDCASE';
+        expanded.push(line);
       });
-    };
-
-    flowEd.setCodeViewMode = function(m) {
-      flowEd.codeMode = m;
-      fById('btnFlowViewBlocks')?.classList.toggle('active', m === 'block');
-      fById('btnFlowViewManual')?.classList.toggle('active', m === 'manual');
-      const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
-      if (ta) ta.style.display = m === 'manual' ? 'block' : 'none';
-      if (bp) bp.classList.toggle('active', m === 'block');
-      flowEd.renderSideCode();
-    };
-    const bVb = fById('btnFlowViewBlocks'); if (bVb) bVb.onclick = () => { flowEd.setCodeViewMode('block'); switchToBlocks(); };
-    const bVm = fById('btnFlowViewManual'); if (bVm) bVm.onclick = () => { flowEd.setCodeViewMode('manual'); switchToManual(); };
-    const fcTa = fById('flowCodeTa');
-    if (fcTa) fcTa.oninput = e => {
-      codeTextarea.value = e.target.value; saveCode(e.target.value); pushUndoSnapshot(e.target.value, true);
-      flowEd.reloadFromCode(false);
-    };
-
-    flowEd.setMode = function(m) {
-      flowEd.mode = m; flowEd.connectFrom = null; flowEd.previewPt = null;
-      fById('btnFlowModeMove')?.classList.toggle('active', m === 'move');
-      fById('btnFlowModeConnect')?.classList.toggle('active', m === 'connect');
-      flowCanvasWrap?.classList.toggle('connecting', m === 'connect');
-      const hp = fById('flowHintPill');
-      if (hp) hp.textContent = m === 'connect' ? 'Connect mode: click source block/port, then target block/port.' : 'Move mode: drag blocks or click any circle port to draw straight 90° lines.';
-      flowEd.render();
-    };
-    const bMv = fById('btnFlowModeMove'); if (bMv) bMv.onclick = () => flowEd.setMode('move');
-    const bCn = fById('btnFlowModeConnect'); if (bCn) bCn.onclick = () => flowEd.setMode('connect');
-
-    flowEd.deleteSelected = function() {
-      if (!flowEd.selectedNodeId && !flowEd.selectedEdgeId) return;
-      pushFlowUndo();
-      if (flowEd.selectedNodeId) {
-        const id = flowEd.selectedNodeId;
-        flowEd.nodes = flowEd.nodes.filter(n => n.id !== id);
-        flowEd.edges = flowEd.edges.filter(e => e.fromId !== id && e.toId !== id);
-        flowEd.selectedNodeId = null;
-      } else if (flowEd.selectedEdgeId) {
-        flowEd.edges = flowEd.edges.filter(e => e.id !== flowEd.selectedEdgeId);
-        flowEd.selectedEdgeId = null;
+      const out = [], st = []; let indent = 0;
+      for (const line of expanded) {
+        const u = line.toUpperCase();
+        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(u)) { if (st.length) st.pop(); indent = Math.max(0, indent - 1); }
+        else if (/^(ELSEIF\b|ELSE\b)/i.test(u)) indent = Math.max(0, indent - 1);
+        else if (/^ENDCASE\b/i.test(u)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } if (st[st.length - 1] === 'CASE') { st.pop(); indent = Math.max(0, indent - 1); } }
+        else if ((st[st.length - 1] === 'CASE' || st[st.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } }
+        out.push('  '.repeat(indent) + line);
+        if (/^CASE\s+OF\b/i.test(u)) { st.push('CASE'); indent++; }
+        else if (st[st.length - 1] === 'CASE' && isCaseBranchLine(line)) { if (!getCaseBranchBody(line)) { st.push('CASE_BRANCH'); indent++; } }
+        else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(u)) { if (!/^ELSE/i.test(u)) st.push('IF'); indent++; }
+        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(u)) { st.push('BLOCK'); indent++; }
       }
-      flowEd.render(); flowEd.syncCodeFromGraph();
-    };
-    flowEd.undo = function() {
-      if (!flowEd.undoStack.length) return;
-      const snap = JSON.parse(flowEd.undoStack.pop());
-      flowEd.nodes = snap.nodes; flowEd.edges = snap.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
-      flowEd.render(); flowEd.syncCodeFromGraph();
-      btnUndo.disabled = flowEd.undoStack.length === 0 && undoState.stack.length === 0;
-    };
-    flowEd.clearAll = function() {
-      pushFlowUndo();
-      flowEd.nodes = [{ id: 'n'+(flowEd.nid++), type: 'start', text: 'Start', x: 354, y: 40, w: 132, h: 42, lineIdx: -1 }];
-      flowEd.edges = []; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
-      flowEd.render(); flowEd.syncCodeFromGraph(); fitFlowEd();
-    };
-    flowEd.autoArrange = function() {
-      pushFlowUndo();
-      const g = buildFlowGraphFromCode(graphToPseudocode(flowEd.nodes, flowEd.edges), state.sizes.displayScale || 1);
-      flowEd.nodes = g.nodes; flowEd.edges = g.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
-      flowEd.render(); flowEd.syncCodeFromGraph(); fitFlowEd();
-    };
-    flowEd.reloadFromCode = function(doFit = true) {
-      const g = buildFlowGraphFromCode(codeTextarea.value, state.sizes.displayScale || 1);
-      flowEd.nodes = g.nodes; flowEd.edges = g.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
-      flowEd.render(); flowEd.renderSideCode(); if (doFit) fitFlowEd();
-    };
+      return out.join('\n');
+    }
 
-    flowEd.addSymbolAt = function(type, x, y, autoLink = false) {
-      pushFlowUndo();
-      const defaults = { start: 'Start', process: 'Count <- 1', decision: 'Count <= 10?', io: 'OUTPUT Count', sub: 'CALL Helper()' };
-      const txt = defaults[type] || 'Process', d = calcNodeDims(type, txt, state.sizes.displayScale || 1), nid = 'n'+(flowEd.nid++);
-      const n = { id: nid, type, text: txt, x: snap20(x - d.w/2), y: snap20(y - d.h/2), w: d.w, h: d.h, lineIdx: -1 };
-      flowEd.nodes.push(n);
-      if (autoLink && flowEd.selectedNodeId) {
-        const sn = flowEd.nodes.find(k => k.id === flowEd.selectedNodeId);
-        if (sn) {
-          const fDir = sn.type === 'decision' && flowEd.edges.some(e => e.fromId === sn.id && e.fromDir === 'bottom') ? 'right' : 'bottom';
-          const lbl = sn.type === 'decision' ? (fDir === 'bottom' ? 'Yes' : 'No') : '';
-          flowEd.edges.push({ id: 'e'+(flowEd.nid++), fromId: sn.id, fromDir: fDir, toId: n.id, toDir: 'top', label: lbl });
-        }
+    btnFormatCode.addEventListener('click', () => {
+      if (flowEd.open) { flowEd.autoArrange(); return; }
+      clearErrorHighlight();
+      if (state.mode === 'block') syncBlocksToText(false);
+      const formatted = normalizePseudocode(codeTextarea.value);
+      pushUndoSnapshot(formatted, false); codeTextarea.value = formatted; saveCode(formatted);
+      updateLineNumbers(); syncCodeToInspectors();
+      if (state.mode === 'block') renderTextToBlocks(codeTextarea.value);
+    });
+
+    function classifyLine(rawLine, inCase) {
+      const line = rawLine.trim(), upper = line.toUpperCase();
+      if (line.startsWith('//')) return { type: 'comment-block', kind: 'COMMENT', label: '//' };
+      if (/^DECLARE\b.*:\s*ARRAY\b/i.test(line)) return { type: 'arr-block', kind: 'FULL', label: 'ARRAY' };
+      if (/^DECLARE\b/i.test(line)) return { type: 'var-block', kind: 'PREFIX', label: 'DECLARE' };
+      if (/^CONSTANT\b/i.test(line)) return { type: 'var-block', kind: 'PREFIX', label: 'CONSTANT' };
+      if (/^INPUT\b/i.test(line)) return { type: 'io-block', kind: 'PREFIX', label: 'INPUT' };
+      if (/^OUTPUT\b/i.test(line)) return { type: 'io-block', kind: 'PREFIX', label: 'OUTPUT' };
+      if (/^IF\b/i.test(line)) return { type: 'sel-block', kind: 'PREFIX_SUFFIX', label: 'IF', suffix: 'THEN' };
+      if (/^ELSEIF\b/i.test(line)) return { type: 'sel-block', kind: 'PREFIX_SUFFIX', label: 'ELSEIF', suffix: 'THEN' };
+      if (/^ELSE$/i.test(upper)) return { type: 'sel-block', kind: 'KEYWORD', label: 'ELSE' };
+      if (/^ENDIF$/i.test(upper)) return { type: 'sel-block', kind: 'KEYWORD', label: 'ENDIF' };
+      if (/^CASE\s+OF\b/i.test(line)) return { type: 'sel-block', kind: 'PREFIX', label: 'CASE OF' };
+      if (/^ENDCASE$/i.test(upper)) return { type: 'sel-block', kind: 'KEYWORD', label: 'ENDCASE' };
+      if ((inCase && isCaseBranchLine(line)) || line === ':') return { type: 'sel-block', kind: 'CASE_BRANCH', label: '' };
+      if (/^FOR\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX', label: 'FOR' };
+      if (/^NEXT\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX', label: 'NEXT' };
+      if (/^WHILE\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX_SUFFIX', label: 'WHILE', suffix: 'DO' };
+      if (/^ENDWHILE$/i.test(upper)) return { type: 'iter-block', kind: 'KEYWORD', label: 'ENDWHILE' };
+      if (/^REPEAT$/i.test(upper)) return { type: 'iter-block', kind: 'KEYWORD', label: 'REPEAT' };
+      if (/^UNTIL\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX', label: 'UNTIL' };
+      if (/^(OPENFILE|READFILE|WRITEFILE|CLOSEFILE)\b/i.test(line)) return { type: 'file-block', kind: 'PREFIX', label: line.split(/\s+/)[0].toUpperCase() };
+      if (/^(ENDPROCEDURE|ENDFUNCTION)$/i.test(upper)) return { type: 'sub-block', kind: 'KEYWORD', label: upper };
+      if (/^(PROCEDURE|FUNCTION|CALL|RETURN)\b/i.test(line)) return { type: 'sub-block', kind: 'PREFIX', label: line.split(/\s+/)[0].toUpperCase() };
+      if (/^([a-zA-Z_]\w*)\[[^\]]+\]\s*(<-|<--)/.test(line)) return { type: 'arr-block', kind: 'ASSIGN', label: '' };
+      if (line.includes('<-') || line.includes('<--')) return { type: 'assign-block', kind: 'ASSIGN', label: '' };
+      return { type: 'var-block', kind: 'RAW', label: '' };
+    }
+
+    function computeBlockIndents(lines) {
+      let indent = 0; const stack = [];
+      return lines.map(raw => {
+        const line = raw.trim(), upper = line.toUpperCase();
+        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(upper)) { if (stack.length) stack.pop(); indent = Math.max(0, indent - 1); }
+        else if (/^(ELSEIF\b|ELSE\b)/i.test(upper)) indent = Math.max(0, indent - 1);
+        else if (/^ENDCASE\b/i.test(upper)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } if (stack[stack.length - 1] === 'CASE') { stack.pop(); indent = Math.max(0, indent - 1); } }
+        else if ((stack[stack.length - 1] === 'CASE' || stack[stack.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } }
+        const myIndent = indent, inCase = stack[stack.length - 1] === 'CASE' || stack[stack.length - 1] === 'CASE_BRANCH';
+        if (/^CASE\s+OF\b/i.test(upper)) { stack.push('CASE'); indent++; }
+        else if (stack[stack.length - 1] === 'CASE' && isCaseBranchLine(line)) { if (!getCaseBranchBody(line)) { stack.push('CASE_BRANCH'); indent++; } }
+        else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(upper)) { if (!/^ELSE/i.test(upper)) stack.push('IF'); indent++; }
+        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(upper)) { stack.push('BLOCK'); indent++; }
+        return { indent: myIndent, inCase };
+      });
+    }
+
+    function createCaseChildRow(stmtText, lineIdx = -1) {
+      const row = document.createElement('div'); row.className = 'case-child-row'; if (lineIdx >= 0) row.dataset.lineIdx = lineIdx;
+      const handle = document.createElement('span'); handle.className = 'drag-handle'; handle.textContent = '⋮⋮';
+      const num = document.createElement('span'); num.className = 'block-line-num'; num.textContent = lineIdx >= 0 ? lineIdx + 1 : '';
+      row.append(handle, num);
+      const trimmed = stmtText.trim();
+      if (trimmed.includes('<-') || trimmed.includes('<--')) {
+        row.dataset.childKind = 'ASSIGN'; const tok = trimmed.includes('<--') ? '<--' : '<-', parts = trimmed.split(tok);
+        const inpL = document.createElement('input'); inpL.type = 'text'; inpL.className = 'block-field field-lhs'; inpL.style.width = '85px'; inpL.value = parts[0].trim();
+        const arrow = document.createElement('span'); arrow.style.color = 'var(--accent)'; arrow.style.fontWeight = '700'; arrow.textContent = '<-';
+        const inpR = document.createElement('input'); inpR.type = 'text'; inpR.className = 'block-field field-rhs'; inpR.style.flex = '1'; inpR.value = parts.slice(1).join(tok).trim();
+        row.append(inpL, arrow, inpR);
+      } else {
+        row.dataset.childKind = 'RAW';
+        const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = trimmed.split(/\s+/)[0].toUpperCase() || 'STMT';
+        const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'block-field field-raw'; inp.style.flex = '1'; inp.value = trimmed;
+        row.append(lbl, inp);
       }
-      flowEd.selectedNodeId = n.id; flowEd.selectedEdgeId = null;
-      flowEd.render(); flowEd.syncCodeFromGraph();
-    };
-
-    function clientToFlowPt(cx, cy) {
-      if (!flowCanvasWrap) return [0, 0];
-      const r = flowCanvasWrap.getBoundingClientRect();
-      return [(cx - r.left - flowEd.panX) / flowEd.zoom, (cy - r.top - flowEd.panY) / flowEd.zoom];
-    }
-    function smartPortPair(fn, tn) {
-      if (tn.y + tn.h < fn.y) return ['bottom', 'left'];
-      if (fn.type === 'decision' && tn.x > fn.x + fn.w) return ['right', 'top'];
-      return ['bottom', 'top'];
-    }
-    function completeConnection(toNodeId, toDir) {
-      const from = flowEd.connectFrom; flowEd.connectFrom = null; flowEd.previewPt = null;
-      if (!from || from.nodeId === toNodeId) { flowEd.render(); return; }
-      const fn = flowEd.nodes.find(n => n.id === from.nodeId);
-      let lbl = '';
-      if (fn?.type === 'decision') lbl = from.dir === 'bottom' ? 'Yes' : (flowEd.edges.some(e => e.fromId === fn.id && e.label === 'Yes') ? 'No' : 'Yes');
-      pushFlowUndo();
-      const eid = 'e'+(flowEd.nid++);
-      flowEd.edges.push({ id: eid, fromId: from.nodeId, fromDir: from.dir, toId: toNodeId, toDir: toDir || 'top', label: lbl });
-      flowEd.selectedEdgeId = eid; flowEd.selectedNodeId = null;
-      flowEd.render(); flowEd.syncCodeFromGraph();
+      const acts = document.createElement('div'); acts.className = 'block-action-btns';
+      acts.innerHTML = `<button type="button" class="block-act-btn btn-c-up">▲</button><button type="button" class="block-act-btn btn-c-down">▼</button><button type="button" class="block-act-btn del">✕</button>`;
+      row.appendChild(acts);
+      acts.querySelector('.btn-c-up').onclick = () => { if (row.previousElementSibling?.classList.contains('case-child-row')) { row.parentNode.insertBefore(row, row.previousElementSibling); syncBlocksToText(false); } };
+      acts.querySelector('.btn-c-down').onclick = () => { if (row.nextElementSibling?.classList.contains('case-child-row')) { row.parentNode.insertBefore(row.nextElementSibling, row); syncBlocksToText(false); } };
+      acts.querySelector('.del').onclick = () => { const body = row.parentNode; row.remove(); refreshCaseEmptyHint(body); syncBlocksToText(false); };
+      row.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { clearErrorHighlight(); syncBlocksToText(false, true); }));
+      attachPointerDragForCaseChild(handle, row);
+      return row;
     }
 
-    const edPtrs = new Map(); let _edPinch = null, _edMid = null;
-    if (flowCanvasWrap) {
-      flowCanvasWrap.addEventListener('pointerdown', e => {
-        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
-        const portEl = e.target.closest('[data-port-node]');
-        if (portEl) {
-          e.stopPropagation();
-          const pid = portEl.dataset.portNode, pdir = portEl.dataset.portDir;
-          if (flowEd.connectFrom) { completeConnection(pid, pdir); return; }
-          flowEd.connectFrom = { nodeId: pid, dir: pdir }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render();
-          const move = ev => { flowEd.previewPt = clientToFlowPt(ev.clientX, ev.clientY); flowEd.render(); };
-          const up = ev => {
-            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-            const el = document.elementFromPoint(ev.clientX, ev.clientY);
-            const tp = el?.closest('[data-port-node]'), tn = el?.closest('[data-node-id]');
-            if (tp && tp.dataset.portNode !== pid) completeConnection(tp.dataset.portNode, tp.dataset.portDir);
-            else if (tn && tn.dataset.nodeId !== pid) { const n = flowEd.nodes.find(k => k.id === tn.dataset.nodeId), fn = flowEd.nodes.find(k => k.id === pid); completeConnection(n.id, smartPortPair(fn, n)[1]); }
-            else { flowEd.connectFrom = null; flowEd.previewPt = null; flowEd.render(); }
-          };
-          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-          return;
+    function refreshCaseEmptyHint(bodyEl) {
+      const hasRows = bodyEl.querySelectorAll('.case-child-row').length > 0;
+      let emptyBtn = bodyEl.querySelector('.case-empty-add-btn');
+      if (!hasRows && !emptyBtn) {
+        emptyBtn = document.createElement('button'); emptyBtn.type = 'button'; emptyBtn.className = 'case-empty-add-btn';
+        emptyBtn.textContent = '+ Click to add assignment statement';
+        emptyBtn.onclick = () => addAssignmentToCaseBody(bodyEl);
+        bodyEl.appendChild(emptyBtn);
+      } else if (hasRows && emptyBtn) emptyBtn.remove();
+    }
+    function addAssignmentToCaseBody(bodyEl, stmtText = ' <- ') {
+      bodyEl.querySelector('.case-empty-add-btn')?.remove();
+      const row = createCaseChildRow(stmtText); bodyEl.appendChild(row); syncBlocksToText(false);
+      row.querySelector('input')?.focus();
+    }
+    function createCaseSuperBlock(labelText, childStatements, indentLvl = 1, headerLineIdx = 0) {
+      const block = document.createElement('div');
+      block.className = `stack-block sel-block case-super-block` + (indentLvl > 0 ? ` indent-${indentLvl}` : '');
+      block.dataset.kind = 'CASE_SUPER'; block.dataset.lineIdx = headerLineIdx;
+      const header = document.createElement('div'); header.className = 'case-super-header';
+      const handle = document.createElement('span'); handle.className = 'drag-handle'; handle.textContent = '⋮⋮';
+      const lnum = document.createElement('span'); lnum.className = 'block-line-num'; lnum.textContent = headerLineIdx + 1;
+      const inpCond = document.createElement('input'); inpCond.type = 'text'; inpCond.className = 'block-field field-cond'; inpCond.style.width = '125px'; inpCond.value = labelText;
+      const colon = document.createElement('span'); colon.style.color = '#fbbf24'; colon.style.fontWeight = '700'; colon.textContent = ':';
+      const addAssignBtn = document.createElement('button'); addAssignBtn.type = 'button'; addAssignBtn.className = 'btn'; addAssignBtn.style.cssText = 'padding:3px 8px;font-size:10.5px;'; addAssignBtn.textContent = '+ Assign';
+      const actions = document.createElement('div'); actions.className = 'block-action-btns';
+      actions.innerHTML = `<button type="button" class="block-act-btn btn-up">▲</button><button type="button" class="block-act-btn btn-down">▼</button><button type="button" class="block-act-btn del">✕</button>`;
+      header.append(handle, lnum, inpCond, colon, addAssignBtn, actions);
+      const body = document.createElement('div'); body.className = 'case-super-body';
+      childStatements.forEach(st => body.appendChild(createCaseChildRow(st.text, st.lineIdx)));
+      refreshCaseEmptyHint(body); block.append(header, body);
+      addAssignBtn.onclick = () => addAssignmentToCaseBody(body);
+      inpCond.oninput = () => { clearErrorHighlight(); syncBlocksToText(false); };
+      actions.querySelector('.btn-up').onclick = () => { if (block.previousElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block, block.previousElementSibling); syncBlocksToText(true); } };
+      actions.querySelector('.btn-down').onclick = () => { if (block.nextElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block.nextElementSibling, block); syncBlocksToText(true); } };
+      actions.querySelector('.del').onclick = () => { block.remove(); syncBlocksToText(true); };
+      attachPointerDragForStackBlock(handle, block);
+      return block;
+    }
+
+    function renderTextToBlocks(text) {
+      logicStack.innerHTML = '';
+      const nonEmpty = [];
+      text.split('\n').forEach((raw, idx) => { if (raw.trim() !== '') nonEmpty.push({ text: raw.trim(), lineIdx: idx }); });
+      if (nonEmpty.length === 0) { logicStack.innerHTML = `<div class="logic-stack-empty">No blocks yet. Drag or tap <strong>+</strong> from the Palette!</div>`; return; }
+      const meta = computeBlockIndents(nonEmpty.map(n => n.text));
+      for (let i = 0; i < nonEmpty.length; i++) {
+        const item = nonEmpty[i], cls = classifyLine(item.text, meta[i].inCase), indentLvl = Math.min(4, meta[i].indent);
+        if (cls.kind === 'CASE_BRANCH') {
+          const parsed = splitCaseBranch(item.text) || { label: item.text, body: '' }, children = [];
+          if (parsed.body) children.push({ text: parsed.body, lineIdx: item.lineIdx });
+          let j = i + 1;
+          while (j < nonEmpty.length) {
+            const nextTxt = nonEmpty[j].text;
+            if (/^(ENDCASE|ENCASE)$/i.test(nextTxt) || (meta[j].inCase && isCaseBranchLine(nextTxt))) break;
+            children.push({ text: nextTxt, lineIdx: nonEmpty[j].lineIdx }); j++;
+          }
+          logicStack.appendChild(createCaseSuperBlock(parsed.label, children, indentLvl, item.lineIdx));
+          i = j - 1; continue;
         }
+        logicStack.appendChild(createBlockElement(item.text, cls, indentLvl, item.lineIdx));
+      }
+      applyHighlights();
+    }
 
-        const nodeG = e.target.closest('[data-node-id]');
-        if (nodeG) {
-          e.stopPropagation();
-          const nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
-          if (flowEd.mode === 'connect') {
-            if (!flowEd.connectFrom) { flowEd.connectFrom = { nodeId: nid, dir: n.type === 'decision' && flowEd.edges.some(ed => ed.fromId === nid && ed.fromDir === 'bottom') ? 'right' : 'bottom' }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render(); }
-            else { const fn = flowEd.nodes.find(k => k.id === flowEd.connectFrom.nodeId); completeConnection(nid, smartPortPair(fn, n)[1]); }
+    function createBlockElement(code, clsInfo, indentLvl = 0, lineIdx = 0) {
+      if (!clsInfo) clsInfo = classifyLine(code, false);
+      if (clsInfo.kind === 'CASE_BRANCH') {
+        const parsed = splitCaseBranch(code) || { label: code, body: '' };
+        return createCaseSuperBlock(parsed.label, parsed.body ? [{ text: parsed.body, lineIdx }] : [], indentLvl, lineIdx);
+      }
+      const block = document.createElement('div');
+      block.className = `stack-block ${clsInfo.type}` + (indentLvl > 0 ? ` indent-${indentLvl}` : '');
+      block.dataset.lineIdx = lineIdx; block.dataset.kind = clsInfo.kind; block.dataset.label = clsInfo.label || '';
+      const handle = document.createElement('span'); handle.className = 'drag-handle'; handle.textContent = '⋮⋮';
+      const lnum = document.createElement('span'); lnum.className = 'block-line-num'; lnum.textContent = lineIdx + 1;
+      block.append(handle, lnum);
+
+      if (clsInfo.kind === 'KEYWORD') {
+        const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = clsInfo.label; block.appendChild(lbl);
+      } else if (clsInfo.kind === 'PREFIX_SUFFIX') {
+        block.dataset.suffix = clsInfo.suffix;
+        const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = clsInfo.label;
+        const m = code.match(new RegExp('^' + clsInfo.label + '\\s*(.*?)\\s*(?:\\b' + clsInfo.suffix + '\\b)?$', 'i'));
+        const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'block-field field-full'; inp.style.flex = '1'; inp.value = m ? m[1] : '';
+        const suf = document.createElement('span'); suf.className = 'block-label'; suf.textContent = clsInfo.suffix;
+        block.append(lbl, inp, suf);
+      } else if (clsInfo.kind === 'ASSIGN') {
+        const tok = code.includes('<--') ? '<--' : '<-', parts = code.split(tok);
+        const inpLhs = document.createElement('input'); inpLhs.type = 'text'; inpLhs.className = 'block-field field-lhs'; inpLhs.style.width = '95px'; inpLhs.value = parts[0].trim();
+        const arrow = document.createElement('span'); arrow.style.color = 'var(--accent)'; arrow.style.fontWeight = '700'; arrow.textContent = '<-';
+        const inpRhs = document.createElement('input'); inpRhs.type = 'text'; inpRhs.className = 'block-field field-rhs'; inpRhs.style.flex = '1'; inpRhs.value = parts.slice(1).join(tok).trim();
+        block.append(inpLhs, arrow, inpRhs);
+      } else if (clsInfo.kind === 'COMMENT') {
+        const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = '//';
+        const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'block-field field-full'; inp.style.flex = '1'; inp.value = code.replace(/^\/\/\s*/, '');
+        block.append(lbl, inp);
+      } else if (clsInfo.kind === 'PREFIX') {
+        const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = clsInfo.label;
+        const rest = code.replace(new RegExp('^' + clsInfo.label.replace(/\s+/g, '\\s+') + '\\s*', 'i'), '');
+        const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'block-field field-full'; inp.style.flex = '1'; inp.value = rest;
+        block.append(lbl, inp);
+      } else {
+        if (clsInfo.label) { const lbl = document.createElement('span'); lbl.className = 'block-label'; lbl.textContent = clsInfo.label; block.appendChild(lbl); }
+        const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'block-field field-raw'; inp.style.flex = '1'; inp.value = code; block.appendChild(inp);
+      }
+
+      const actions = document.createElement('div'); actions.className = 'block-action-btns';
+      actions.innerHTML = `<button type="button" class="block-act-btn btn-up">▲</button><button type="button" class="block-act-btn btn-down">▼</button><button type="button" class="block-act-btn del">✕</button>`;
+      block.appendChild(actions);
+      actions.querySelector('.btn-up').onclick = () => { if (block.previousElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block, block.previousElementSibling); syncBlocksToText(true); } };
+      actions.querySelector('.btn-down').onclick = () => { if (block.nextElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block.nextElementSibling, block); syncBlocksToText(true); } };
+      actions.querySelector('.del').onclick = () => { block.remove(); syncBlocksToText(true); };
+      block.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { clearErrorHighlight(); syncBlocksToText(false); }));
+      attachPointerDragForStackBlock(handle, block);
+      return block;
+    }
+
+    function reconstructLineFromChildRow(r) { return r.dataset.childKind === 'ASSIGN' ? `${r.querySelector('.field-lhs').value.trim()} <- ${r.querySelector('.field-rhs').value.trim()}` : r.querySelector('.field-raw').value.trim(); }
+    function reconstructLinesFromBlock(b) {
+      const kind = b.dataset.kind;
+      if (kind === 'CASE_SUPER') return [`${b.querySelector('.case-super-header .field-cond').value.trim()} :`, ...Array.from(b.querySelectorAll('.case-child-row')).map(reconstructLineFromChildRow).filter(Boolean)];
+      const lbl = b.dataset.label;
+      if (kind === 'KEYWORD') return [lbl];
+      if (kind === 'ASSIGN') return [`${b.querySelector('.field-lhs').value.trim()} <- ${b.querySelector('.field-rhs').value.trim()}`];
+      if (kind === 'COMMENT') return [`// ${b.querySelector('.field-full').value}`];
+      if (kind === 'PREFIX_SUFFIX') return [`${lbl} ${b.querySelector('.field-full').value.trim()} ${b.dataset.suffix || ''}`.trim()];
+      if (kind === 'PREFIX') return [`${lbl} ${b.querySelector('.field-full').value}`.trim()];
+      return [b.querySelector('.field-raw').value.trim()];
+    }
+
+    function syncBlocksToText(reRenderBlocks = false, isTyping = false) {
+      const blocks = Array.from(logicStack.querySelectorAll(':scope > .stack-block')), lines = [], assg = [];
+      blocks.forEach(b => { const ol = reconstructLinesFromBlock(b).filter(l => l.trim() !== ''); assg.push({ block: b, startIdx: lines.length }); ol.forEach(x => lines.push(x)); });
+      const normalized = normalizePseudocode(lines.join('\n'));
+      pushUndoSnapshot(normalized, isTyping); codeTextarea.value = normalized; saveCode(normalized); updateLineNumbers(); syncCodeToInspectors();
+      if (reRenderBlocks) renderTextToBlocks(normalized);
+      else {
+        const meta = computeBlockIndents(lines);
+        assg.forEach(({ block, startIdx }) => {
+          block.dataset.lineIdx = startIdx;
+          const numEl = block.querySelector(':scope > .block-line-num, :scope > .case-super-header > .block-line-num');
+          if (numEl) numEl.textContent = startIdx + 1;
+          block.classList.remove('indent-1', 'indent-2', 'indent-3', 'indent-4');
+          const ind = Math.min(4, meta[startIdx] ? meta[startIdx].indent : 0);
+          if (ind > 0) block.classList.add(`indent-${ind}`);
+          if (block.dataset.kind === 'CASE_SUPER') block.querySelectorAll('.case-child-row').forEach((r, ri) => { r.dataset.lineIdx = startIdx + 1 + ri; const rn = r.querySelector('.block-line-num'); if (rn) rn.textContent = startIdx + 2 + ri; });
+        });
+      }
+    }
+
+    const pDrag = { active: false, mode: null, code: '', sourceBlock: null, cloneEl: null, placeholderEl: null, startX: 0, startY: 0, started: false, hoveredCaseBody: null };
+    function createPlaceholder(nested = false, label = 'Drop block here') { const el = document.createElement('div'); el.className = 'drop-slot-placeholder' + (nested ? ' nested' : ''); el.textContent = label; return el; }
+    function clearDragVisuals() { if (pDrag.cloneEl) { pDrag.cloneEl.remove(); pDrag.cloneEl = null; } if (pDrag.placeholderEl) { pDrag.placeholderEl.remove(); pDrag.placeholderEl = null; } if (pDrag.hoveredCaseBody) { pDrag.hoveredCaseBody.classList.remove('drop-hover'); pDrag.hoveredCaseBody = null; } if (pDrag.sourceBlock) pDrag.sourceBlock.classList.remove('dragging-source'); }
+    function updateDropSlotPosition(cx, cy) {
+      if (pDrag.hoveredCaseBody) { pDrag.hoveredCaseBody.classList.remove('drop-hover'); pDrag.hoveredCaseBody = null; }
+      const canNest = (pDrag.mode === 'palette' && !/^(CASE|ENDCASE|IF|ENDIF|FOR|NEXT|WHILE|ENDWHILE|REPEAT|UNTIL|PROCEDURE|ENDPROCEDURE|FUNCTION|ENDFUNCTION)/i.test(pDrag.code)) || (pDrag.mode === 'reorder' && pDrag.sourceBlock?.dataset.kind !== 'CASE_SUPER') || pDrag.mode === 'reorder-child';
+      if (canNest) {
+        for (const body of logicStack.querySelectorAll('.case-super-body')) {
+          if (pDrag.mode === 'reorder' && pDrag.sourceBlock && body.contains(pDrag.sourceBlock)) continue;
+          const r = body.getBoundingClientRect();
+          if (cx >= r.left - 8 && cx <= r.right + 8 && cy >= r.top - 6 && cy <= r.bottom + 6) {
+            body.classList.add('drop-hover'); pDrag.hoveredCaseBody = body;
+            if (!pDrag.placeholderEl || !pDrag.placeholderEl.classList.contains('nested')) { pDrag.placeholderEl?.remove(); pDrag.placeholderEl = createPlaceholder(true, 'Drop inside branch'); }
+            const rows = Array.from(body.querySelectorAll('.case-child-row')).filter(rw => rw !== pDrag.sourceBlock);
+            let ins = false;
+            for (const row of rows) { const rr = row.getBoundingClientRect(); if (cy < rr.top + rr.height / 2) { body.insertBefore(pDrag.placeholderEl, row); ins = true; break; } }
+            if (!ins) body.appendChild(pDrag.placeholderEl);
             return;
           }
-          flowEd.selectedNodeId = nid; flowEd.selectedEdgeId = null; flowEd.render();
-          const [sx, sy] = clientToFlowPt(e.clientX, e.clientY), ox = n.x, oy = n.y;
-          let moved = false;
-          const move = ev => {
-            const [cx, cy] = clientToFlowPt(ev.clientX, ev.clientY);
-            if (!moved && Math.hypot(cx - sx, cy - sy) > 3) { pushFlowUndo(); moved = true; }
-            if (moved) { n.x = snap20(ox + (cx - sx)); n.y = snap20(oy + (cy - sy)); flowEd.render(); }
-          };
-          const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); if (moved) flowEd.syncCodeFromGraph(); };
-          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
-          return;
         }
-
-        const edgeHit = e.target.closest('[data-edge-id]');
-        if (edgeHit) { e.stopPropagation(); flowEd.selectedEdgeId = edgeHit.dataset.edgeId; flowEd.selectedNodeId = null; flowEd.render(); return; }
-
-        flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null; flowEd.render();
-        flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); flowCanvasWrap.classList.add('panning'); _edPinch = null;
-      });
-
-      flowCanvasWrap.addEventListener('pointermove', e => {
-        if (!edPtrs.has(e.pointerId)) return;
-        const prev = edPtrs.get(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (edPtrs.size === 1) { flowEd.panX += e.clientX - prev.x; flowEd.panY += e.clientY - prev.y; applyFlowEdTransform(); }
-        else if (edPtrs.size === 2) {
-          const pts = Array.from(edPtrs.values()), dist = Math.hypot(pts[1].x-pts[0].x, pts[1].y-pts[0].y), r = flowCanvasWrap.getBoundingClientRect();
-          const mid = { x: (pts[0].x+pts[1].x)/2 - r.left, y: (pts[0].y+pts[1].y)/2 - r.top };
-          if (_edPinch && _edMid && dist > 10) {
-            const oz = flowEd.zoom, nz = Math.max(0.25, Math.min(2.5, Number((oz * (dist / _edPinch)).toFixed(2)))), rt = nz / oz;
-            flowEd.panX += mid.x - _edMid.x; flowEd.panY += mid.y - _edMid.y;
-            flowEd.panX = mid.x - (mid.x - flowEd.panX) * rt; flowEd.panY = mid.y - (mid.y - flowEd.panY) * rt; flowEd.zoom = nz; applyFlowEdTransform();
-          }
-          _edPinch = dist; _edMid = mid;
-        }
-      });
-      const endEdPtr = e => { edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){} if (edPtrs.size < 2) _edPinch = null; if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning'); };
-      flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
-
-      flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
-
-      flowCanvasWrap.addEventListener('wheel', e => {
-        if (e.ctrlKey || e.metaKey) {
-          e.preventDefault();
-          const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
-          const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
-          flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
-          applyFlowEdTransform();
-          return;
-        }
-        flowEd.panY -= e.deltaY;
-        applyFlowEdTransform();
-      }, { passive: false });
+      }
+      const sr = logicStack.getBoundingClientRect();
+      if (cx < sr.left - 60 || cx > sr.right + 60 || cy < sr.top - 50 || cy > sr.bottom + 80) return;
+      if (!pDrag.placeholderEl || pDrag.placeholderEl.classList.contains('nested')) { pDrag.placeholderEl?.remove(); pDrag.placeholderEl = createPlaceholder(false, 'Drop block here'); }
+      const emptyEl = logicStack.querySelector('.logic-stack-empty'); if (emptyEl) emptyEl.style.display = 'none';
+      for (const b of Array.from(logicStack.querySelectorAll(':scope > .stack-block')).filter(b => b !== pDrag.sourceBlock)) {
+        const r = b.getBoundingClientRect();
+        if (cy < r.top + r.height / 2) { if (b.previousElementSibling !== pDrag.placeholderEl) logicStack.insertBefore(pDrag.placeholderEl, b); return; }
+      }
+      if (logicStack.lastElementChild !== pDrag.placeholderEl) logicStack.appendChild(pDrag.placeholderEl);
     }
 
-    const bEdIn = fById('btnFlowEdZoomIn'); if (bEdIn) bEdIn.onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
-    const bEdOut = fById('btnFlowEdZoomOut'); if (bEdOut) bEdOut.onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
-
-    document.querySelectorAll('.flow-symbol-card').forEach(card => {
-      const fType = card.dataset.flowType;
-      card.addEventListener('pointerdown', e => {
-        const sx = e.clientX, sy = e.clientY; let started = false, clone = null;
-        const move = ev => {
-          if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
-            started = true; if (isMobileView()) { flowEd.leftOpen = false; syncPanelLayout(); }
-            clone = document.createElement('div'); clone.className = 'drag-floating-clone'; clone.textContent = card.querySelector('span').textContent; document.body.appendChild(clone);
+    function startPointerDragSession(mode, code, sourceBlock, sx, sy, labelText) {
+      pDrag.active = true; pDrag.mode = mode; pDrag.code = code; pDrag.sourceBlock = sourceBlock; pDrag.startX = sx; pDrag.startY = sy; pDrag.started = false;
+      function onMove(ev) {
+        if (!pDrag.active) return;
+        const cx = ev.clientX, cy = ev.clientY;
+        if (!pDrag.started) {
+          if (Math.hypot(cx - sx, cy - sy) < 5) return;
+          pDrag.started = true;
+          if (mode === 'palette' && isMobileView()) setPaletteOpen(false);
+          if (mode === 'reorder' && sourceBlock) { pDrag.placeholderEl = createPlaceholder(false); logicStack.insertBefore(pDrag.placeholderEl, sourceBlock); sourceBlock.classList.add('dragging-source'); }
+          else if (mode === 'reorder-child' && sourceBlock) { pDrag.placeholderEl = createPlaceholder(true, 'Drop inside branch'); sourceBlock.parentNode.insertBefore(pDrag.placeholderEl, sourceBlock); sourceBlock.classList.add('dragging-source'); }
+          const cl = document.createElement('div'); cl.className = 'drag-floating-clone'; cl.textContent = labelText; cl.style.left = `${cx}px`; cl.style.top = `${cy}px`;
+          document.body.appendChild(cl); pDrag.cloneEl = cl;
+        }
+        ev.preventDefault(); pDrag.cloneEl.style.left = `${cx}px`; pDrag.cloneEl.style.top = `${cy}px`; updateDropSlotPosition(cx, cy);
+      }
+      function onEnd() {
+        window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onEnd); window.removeEventListener('pointercancel', onEnd);
+        const was = pDrag.started, ph = pDrag.placeholderEl, hc = pDrag.hoveredCaseBody, src = pDrag.sourceBlock;
+        pDrag.active = false;
+        if (!was) { clearDragVisuals(); return; }
+        if (ph && ph.parentNode) {
+          if (hc) {
+            hc.querySelector('.case-empty-add-btn')?.remove();
+            if (mode === 'palette') hc.insertBefore(createCaseChildRow(code), ph);
+            else if (mode === 'reorder' && src) { const ls = reconstructLinesFromBlock(src); src.remove(); ls.forEach(l => hc.insertBefore(createCaseChildRow(l), ph)); }
+            else if (mode === 'reorder-child' && src) { const ob = src.parentNode; src.classList.remove('dragging-source'); hc.insertBefore(src, ph); if (ob && ob !== hc) refreshCaseEmptyHint(ob); }
+            clearDragVisuals(); syncBlocksToText(true); return;
           }
-          if (started) { ev.preventDefault(); clone.style.left = ev.clientX + 'px'; clone.style.top = ev.clientY + 'px'; }
-        };
-        const up = ev => {
-          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
-          if (clone) clone.remove();
-          if (!started) {
-            const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId) || flowEd.nodes[flowEd.nodes.length - 1];
-            flowEd.addSymbolAt(fType, sn ? sn.x + sn.w / 2 : 420, sn ? sn.y + sn.h + 75 : 160, Boolean(sn));
-            if (isMobileView()) { flowEd.leftOpen = false; syncPanelLayout(); }
+          if (mode === 'palette') { if (state.mode === 'manual') { clearDragVisuals(); insertCodeAtTarget(code); return; } logicStack.insertBefore(createBlockElement(code, null, 0, 0), ph); clearDragVisuals(); syncBlocksToText(true); return; }
+          if (mode === 'reorder' && src) { src.classList.remove('dragging-source'); logicStack.insertBefore(src, ph); clearDragVisuals(); syncBlocksToText(true); return; }
+          if (mode === 'reorder-child' && src) { const ob = src.parentNode, st = reconstructLineFromChildRow(src); src.remove(); if (ob) refreshCaseEmptyHint(ob); if (st) logicStack.insertBefore(createBlockElement(st, null, 0, 0), ph); clearDragVisuals(); syncBlocksToText(true); return; }
+        }
+        const em = logicStack.querySelector('.logic-stack-empty'); if (em) em.style.display = '';
+        clearDragVisuals();
+      }
+      window.addEventListener('pointermove', onMove, { passive: false }); window.addEventListener('pointerup', onEnd); window.addEventListener('pointercancel', onEnd);
+    }
+    function attachPointerDragForStackBlock(h, b) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder', '', b, e.clientX, e.clientY, reconstructLinesFromBlock(b)[0] || 'Block'); }); }
+    function attachPointerDragForCaseChild(h, r) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder-child', '', r, e.clientX, e.clientY, reconstructLineFromChildRow(r) || 'Statement'); }); }
+
+    document.querySelectorAll('.palette-item').forEach(item => {
+      const code = item.getAttribute('data-code'), addBtn = item.querySelector('.palette-add-btn');
+      addBtn.addEventListener('click', e => { e.stopPropagation(); insertCodeAtTarget(code); if (isMobileView()) setPaletteOpen(false); });
+      item.addEventListener('pointerdown', e => { if (e.target.closest('.palette-add-btn') || (e.button !== 0 && e.pointerType === 'mouse') || (isMobileView() && e.pointerType === 'touch')) return; startPointerDragSession('palette', code, null, e.clientX, e.clientY, code); });
+      item.addEventListener('click', e => { if (e.target.closest('.palette-add-btn') || pDrag.started) return; insertCodeAtTarget(code); if (isMobileView()) setPaletteOpen(false); });
+    });
+
+    function insertCodeAtTarget(code) {
+      clearErrorHighlight();
+      if (state.mode === 'manual') {
+        const ta = codeTextarea, val = ta.value, start = ta.selectionStart ?? val.length, p = val.slice(0, start), s = val.slice(start);
+        ta.value = normalizePseudocode(p + (p && !p.endsWith('\n') ? '\n' : '') + code + (s && !s.startsWith('\n') ? '\n' : '') + s);
+        updateLineNumbers(); syncCodeToInspectors(); saveCode(ta.value);
+        if (flowEd.open) flowEd.renderSideCode();
+        return;
+      }
+      logicStack.querySelector('.logic-stack-empty')?.remove();
+      code.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => logicStack.appendChild(createBlockElement(line, null, 0, logicStack.querySelectorAll(':scope > .stack-block').length)));
+      syncBlocksToText(true);
+      if (flowEd.open) flowEd.renderSideCode();
+    }
+
+    function switchToManual() {
+      if (state.mode === 'block') syncBlocksToText(false);
+      state.mode = 'manual'; btnSwitchText.classList.add('active'); btnSwitchBlocks.classList.remove('active');
+      textEditorWrap.style.display = 'flex'; blockEditorWrap.style.display = 'none';
+      updateLineNumbers(); applyHighlights(); syncCodeToInspectors();
+      if (flowEd.open) flowEd.setCodeViewMode('manual');
+      saveSettings();
+    }
+    function switchToBlocks() {
+      state.mode = 'block'; btnSwitchBlocks.classList.add('active'); btnSwitchText.classList.remove('active');
+      textEditorWrap.style.display = 'none'; blockEditorWrap.style.display = 'block';
+      renderTextToBlocks(codeTextarea.value); syncCodeToInspectors();
+      if (flowEd.open) flowEd.setCodeViewMode('block');
+      saveSettings();
+    }
+    btnSwitchText.addEventListener('click', switchToManual); btnSwitchBlocks.addEventListener('click', switchToBlocks);
+
+    function transpileExprToPython(expr) {
+      const strs = [];
+      let s = String(expr || '').trim().replace(/(["'])(?:\\.|[^\\])*?\1/g, m => { strs.push(m); return `__STR_${strs.length - 1}__`; });
+      s = s.replace(/<>/g, '!=').replace(/(?<![<>=!])=(?!=)/g, '==').replace(/\bDIV\b/gi, '//').replace(/\bMOD\b/gi, '%')
+           .replace(/\bAND\b/gi, 'and').replace(/\bOR\b/gi, 'or').replace(/\bNOT\b/gi, 'not')
+           .replace(/\bTRUE\b/gi, 'True').replace(/\bFALSE\b/gi, 'False')
+           .replace(/\bLENGTH\s*\(/gi, 'len(').replace(/\bUCASE\s*\(([^)]+)\)/gi, 'str($1).upper()')
+           .replace(/\bLCASE\s*\(([^)]+)\)/gi, 'str($1).lower()').replace(/\bINT\s*\(/gi, 'int(')
+           .replace(/\bREAL\s*\(/gi, 'float(').replace(/\bROUND\s*\(/gi, 'round(')
+           .replace(/\bEOF\s*\(([^)]+)\)/gi, 'is_eof($1)');
+      if (s.includes('&')) {
+        s = s.split(/\s*&\s*/).map(p => /^__STR_\d+__$/.test(p.trim()) ? p.trim() : `str(${p.trim()})`).join(' + ');
+      }
+      return s.replace(/__STR_(\d+)__/g, (_, i) => strs[Number(i)]);
+    }
+
+    function convertPseudocodeToPython(pseudo) {
+      const py = ['# Python 3 Translation', ''], ctx = [], decls = {}, caseVars = []; let ind = 0;
+      const pad = () => '    '.repeat(ind);
+      const fileVar = fn => 'f_' + fn.replace(/[^a-zA-Z0-9]/g, '_');
+      pseudo.split('\n').forEach(r => {
+        const l = r.trim(); if (!l) return; const u = l.toUpperCase();
+        if (l.startsWith('//')) { py.push(`${pad()}# ${l.substring(2).trim()}`); return; }
+        if (/^DECLARE\s+/i.test(l)) {
+          const a2 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
+          if (a2) { const def = /INTEGER|REAL/i.test(a2[6]) ? '0' : (/BOOLEAN/i.test(a2[6]) ? 'False' : '""'); py.push(`${pad()}${a2[1]} = {} # 2D ${a2[2]}..${a2[3]} x ${a2[4]}..${a2[5]} (${def})`); return; }
+          const a1 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
+          if (a1) { const def = /INTEGER|REAL/i.test(a1[4]) ? '0' : (/BOOLEAN/i.test(a1[4]) ? 'False' : '""'); py.push(`${pad()}${a1[1]} = {i: ${def} for i in range(${a1[2]}, ${Number(a1[3]) + 1})}`); return; }
+          const d = l.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i);
+          if (d) { const t = d[2].toUpperCase(), def = t === 'INTEGER' ? '0' : t === 'REAL' ? '0.0' : t === 'BOOLEAN' ? 'False' : '""'; d[1].split(',').forEach(v => { v = v.trim(); if (v) { decls[v] = t; py.push(`${pad()}${v} = ${def}`); } }); return; }
+        }
+        if (/^CONSTANT\s+/i.test(l)) { const m = l.match(/^CONSTANT\s+([a-zA-Z_]\w*)\s*(?:=|<-)\s*(.+)$/i); if (m) { py.push(`${pad()}${m[1]} = ${transpileExprToPython(m[2])}`); return; } }
+        if (/^OUTPUT\s+/i.test(l)) { py.push(`${pad()}print(${splitCommaQuotes(l.substring(7)).map(transpileExprToPython).join(', ')}, sep="")`); return; }
+        if (/^INPUT\s+/i.test(l)) { splitCommaQuotes(l.substring(6)).map(v => v.trim()).filter(Boolean).forEach(v => py.push(`${pad()}${v} = ${decls[v] === 'INTEGER' ? 'int(' : decls[v] === 'REAL' ? 'float(' : ''}input("Enter ${v}: ")${decls[v] === 'INTEGER' || decls[v] === 'REAL' ? ')' : ''}`)); return; }
+        if (/^IF\s+(.+?)\s+THEN$/i.test(l)) { py.push(`${pad()}if ${transpileExprToPython(l.match(/^IF\s+(.+?)\s+THEN$/i)[1])}:`); ctx.push('IF'); ind++; return; }
+        if (/^ELSEIF\s+(.+?)\s+THEN$/i.test(l)) { ind = Math.max(0, ind - 1); py.push(`${pad()}elif ${transpileExprToPython(l.match(/^ELSEIF\s+(.+?)\s+THEN$/i)[1])}:`); ind++; return; }
+        if (/^ELSE$/i.test(u)) { ind = Math.max(0, ind - 1); py.push(`${pad()}else:`); ind++; return; }
+        if (/^ENDIF$/i.test(u)) { if (ctx[ctx.length - 1] === 'IF') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^CASE\s+OF\s+(.+)$/i.test(l)) { caseVars.push({ expr: transpileExprToPython(l.match(/^CASE\s+OF\s+(.+)$/i)[1]), first: true, inBranch: false }); ctx.push('CASE'); return; }
+        if (/^ENDCASE$/i.test(u)) { const cb = caseVars.pop(); if (cb?.inBranch) ind = Math.max(0, ind - 1); if (ctx[ctx.length - 1] === 'CASE') ctx.pop(); return; }
+        if (ctx[ctx.length - 1] === 'CASE' && isCaseBranchLine(l)) {
+          const cb = caseVars[caseVars.length - 1], sp = splitCaseBranch(l);
+          if (cb && sp) {
+            if (cb.inBranch) ind = Math.max(0, ind - 1);
+            if (sp.label.toUpperCase() === 'OTHERWISE') py.push(`${pad()}else:`);
+            else {
+              const conds = splitCommaQuotes(sp.label).map(part => {
+                const rm = part.match(/^(.+?)\s+TO\s+(.+)$/i);
+                return rm ? `${transpileExprToPython(rm[1])} <= ${cb.expr} <= ${transpileExprToPython(rm[2])}` : `${cb.expr} == ${transpileExprToPython(part)}`;
+              }).join(' or ');
+              py.push(`${pad()}${cb.first ? 'if' : 'elif'} ${conds}:`);
+            }
+            cb.first = false; ind++; cb.inBranch = true;
+            if (sp.body) py.push(`${pad()}${convertPseudocodeToPython(sp.body).split('\n').slice(2).join(' ')}`);
             return;
           }
-          if (flowCanvasWrap) {
-            const r = flowCanvasWrap.getBoundingClientRect();
-            if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
-              const [fx, fy] = clientToFlowPt(ev.clientX, ev.clientY); flowEd.addSymbolAt(fType, fx, fy, false);
-            }
-          }
-        };
-        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up);
+        }
+        if (/^FOR\s+/i.test(l)) { const m = l.match(/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i); if (m) { const st = m[4] ? transpileExprToPython(m[4]) : '1'; py.push(`${pad()}for ${m[1]} in range(${transpileExprToPython(m[2])}, ${transpileExprToPython(m[3])} ${st.startsWith('-') ? '- 1' : '+ 1'}, ${st}):`); ctx.push('FOR'); ind++; return; } }
+        if (/^NEXT\b/i.test(u)) { if (ctx[ctx.length - 1] === 'FOR') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^WHILE\s+(.+?)\s+DO$/i.test(l)) { py.push(`${pad()}while ${transpileExprToPython(l.match(/^WHILE\s+(.+?)\s+DO$/i)[1])}:`); ctx.push('WHILE'); ind++; return; }
+        if (/^ENDWHILE$/i.test(u)) { if (ctx[ctx.length - 1] === 'WHILE') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^REPEAT$/i.test(u)) { py.push(`${pad()}while True:`); ctx.push('REPEAT'); ind++; return; }
+        if (/^UNTIL\s+(.+)$/i.test(l)) { py.push(`${pad()}if ${transpileExprToPython(l.match(/^UNTIL\s+(.+)$/i)[1])}: break`); if (ctx[ctx.length - 1] === 'REPEAT') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^(PROCEDURE|FUNCTION)\s+/i.test(l)) { const m = l.match(/^(?:PROCEDURE|FUNCTION)\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i); if (m) { py.push(`${pad()}def ${m[1]}(${m[2].replace(/\b(BYVAL|BYREF)\b/gi, '').replace(/:\s*[a-zA-Z_]\w*/g, '').trim()}):`); ctx.push('SUB'); ind++; return; } }
+        if (/^(ENDPROCEDURE|ENDFUNCTION)$/i.test(u)) { if (ctx[ctx.length - 1] === 'SUB') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^CALL\s+/i.test(l)) { py.push(`${pad()}${l.substring(5).trim()}`); return; }
+        if (/^RETURN\s+/i.test(l)) { py.push(`${pad()}return ${transpileExprToPython(l.substring(7))}`); return; }
+        if (/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i.test(l)) { const m = l.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i); const mode = m[2].toUpperCase() === 'WRITE' ? 'w' : m[2].toUpperCase() === 'APPEND' ? 'a' : 'r'; py.push(`${pad()}${fileVar(m[1])} = open(${m[1]}, "${mode}")`); return; }
+        if (/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i.test(l)) { const m = l.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i); py.push(`${pad()}${fileVar(m[1])}.write(str(${transpileExprToPython(m[2])}) + "\\n")`); return; }
+        if (/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i.test(l)) { const m = l.match(/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i); py.push(`${pad()}${m[2]} = ${fileVar(m[1])}.readline().rstrip("\\n")`); return; }
+        if (/^CLOSEFILE\s+(.+)$/i.test(l)) { const fn = l.match(/^CLOSEFILE\s+(.+)$/i)[1]; py.push(`${pad()}${fileVar(fn)}.close()`); return; }
+        if (l.includes('<-') || l.includes('<--')) { const tok = l.includes('<--') ? '<--' : '<-', [lh, rh] = l.split(tok); py.push(`${pad()}${lh.trim()} = ${transpileExprToPython(rh)}`); return; }
+        py.push(`${pad()}${transpileExprToPython(l)}`);
       });
-    });
-
-    window.addEventListener('keydown', e => {
-      if (!flowEd.open) return;
-      if (e.key === 'Escape') { flowEd.close(); return; }
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); flowEd.deleteSelected(); }
-    });
-
-    function updateFlowRestorers() {
-      if (!flowEd.open) return;
-      const bL = fById('btnRestoreFlowLeft'), bR = fById('btnRestoreFlowRight');
-      if (bL) bL.style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
-      if (bR) bR.style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
+      return py.join('\n');
     }
-    const _bL = fById('btnRestoreFlowLeft');
-    if (_bL) _bL.onclick = (e) => { e.stopPropagation(); flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
-    const _bR = fById('btnRestoreFlowRight');
-    if (_bR) _bR.onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+    $('btnCopyPython').addEventListener('click', () => navigator.clipboard?.writeText(pythonCodeView.textContent));
 
-    flowEd.openEditor = function() {
-      flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = [];
-      if (flowOverlay) flowOverlay.classList.add('open');
-      flowEd.setCodeViewMode(state.mode);
-      flowEd.reloadFromCode(true);
-      syncPanelLayout();
-      updateFlowRestorers();
-    };
-    flowEd.close = function() {
-      if (!flowEd.open) return;
-      flowEd.syncCodeFromGraph();
-      const fcr = fById('flowConsoleResizer'); if (fcr) fcr.style.display = 'none';
-      if (consolePanel.parentNode !== centerWorkspace) centerWorkspace.appendChild(consolePanel);
-      flowEd.open = false;
-      if (flowOverlay) flowOverlay.classList.remove('open');
-      syncPanelLayout(); syncCodeToInspectors();
-    };
-
-    const bFull = fById('btnFlowFullscreen'); if (bFull) bFull.onclick = () => flowEd.openEditor();
-    const bExit = fById('btnFlowExitFullscreen'); if (bExit) bExit.onclick = () => flowEd.close();
-    const bClL = fById('btnFlowCloseLeft'); if (bClL) bClL.onclick = () => { setPaletteOpen(false); updateFlowRestorers(); };
-    const bClR = fById('btnFlowCloseRight'); if (bClR) bClR.onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
-
-    // Top-bar capture integration for Fullscreen Flowchart Editor (safe ordering)
-    fById('btnClearCode')?.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
-    fById('btnSwitchText')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('manual'); });
-    fById('btnSwitchBlocks')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('block'); });
-    fById('btnToggleCatalog')?.addEventListener('click', () => {
-      if (flowEd.open) { flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); }
-    });
-    [fById('btnRun'), fById('btnStep'), fById('btnSkipIO')].forEach(b => b?.addEventListener('click', () => {
-      const slot = fById('flowConsoleSlot'), fcr = fById('flowConsoleResizer');
-      if (flowEd.open && slot) {
-        if (fcr) fcr.style.display = 'flex';
-        if (consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
-      }
-    }, true));
-    fById('presetMenuContent')?.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
-
-    function syncCodeToInspectors(activeLine = -1) {
-      pythonCodeView.textContent = convertPseudocodeToPython(codeTextarea.value);
-      renderFlowchartFromCode(codeTextarea.value, activeLine, state.errorLineIdx);
-    }
+    function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
     // --- PARSER, COMPILER & COMPLETE EXECUTION ENGINE ---
     function splitCommaQuotes(str) {
       const parts = []; let cur = '', inQ = false, qC = '', nest = 0;
@@ -3427,6 +3682,14 @@ CLOSEFILE "report.txt"`;
             if (top && top.type === 'WHILE') localLoops.pop();
             lpc++; continue;
           }
+          if (/^REPEAT$/i.test(u)) { localLoops.push({ type: 'REPEAT', startLine: lpc }); lpc++; continue; }
+          if (/^UNTIL\s+(.+)$/i.test(stmt)) {
+            const cond = Boolean(evalExpression(stmt.match(/^UNTIL\s+(.+)$/i)[1], lpc));
+            const top = localLoops[localLoops.length - 1];
+            if (top && top.type === 'REPEAT' && !cond) { lpc = top.startLine + 1; continue; }
+            if (top && top.type === 'REPEAT') localLoops.pop();
+            lpc++; continue;
+          }
           if (stmt.includes('<-') || stmt.includes('<--')) {
             const tok = stmt.includes('<--') ? '<--' : '<-', [lhs, rhs] = stmt.split(tok).map(s => s.trim());
             state.memory[lhs] = evalExpression(rhs, lpc);
@@ -3546,8 +3809,9 @@ CLOSEFILE "report.txt"`;
     function setRunStatus(status, badgeCls = '') { runStatusBadge.textContent = status; runStatusBadge.className = `status-badge ${badgeCls}`.trim(); }
     function awaitConsoleInput(prompt = '') {
       if (prompt) appendConsole(prompt, 'stdout');
-      return new Promise(res => {
-        state.pendingInputResolver = val => res(val);
+      return new Promise((res, rej) => {
+        const id = state.executionId;
+        state.pendingInputResolver = val => id === state.executionId ? res(val) : rej(new Error('__ABORT__'));
         consoleInput.disabled = false; btnSubmitInput.disabled = false;
         consoleInput.placeholder = 'Enter value...'; consoleInput.classList.add('input-active');
         setRunStatus('WAITING', 'waiting'); setTimeout(() => consoleInput.focus(), 20);
@@ -3570,11 +3834,12 @@ CLOSEFILE "report.txt"`;
         appendConsole('— Program finished —', 'info');
         state.running = state.paused = state.skipToIO = false;
         setRunStatus('FINISHED'); btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary';
-        state.execLineIdx = -1; applyHighlights(); return false;
+        state.execLineIdx = -1; applyHighlights(); renderFlowchartFromCode(codeTextarea.value, -1, state.errorLineIdx); return false;
       }
 
       const cur = state.pc, raw = state.lines[cur], line = raw.trim(), u = line.toUpperCase();
       state.execLineIdx = cur; applyHighlights();
+      if (state.activeTab === 'tabFlowchart' || flowEd.open) renderFlowchartFromCode(codeTextarea.value, cur, state.errorLineIdx);
       if (!line || line.startsWith('//')) { state.pc++; return { isIO: false }; }
 
       let isIO = false, outLog = '', stateChanges = '';
@@ -3585,7 +3850,11 @@ CLOSEFILE "report.txt"`;
         return { isIO: false };
       }
 
-      if (/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i.test(line)) {
+      if (/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i.test(line)) {
+        const m = line.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
+        state.arrays[m[1]] = { low: `${m[2]},${m[4]}`, high: `${m[3]},${m[5]}`, type: m[6].toUpperCase(), data: {} };
+        stateChanges = `${m[1]}: 2D ARRAY`; state.pc++;
+      } else if (/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i.test(line)) {
         const m = line.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
         state.arrays[m[1]] = { low: parseInt(m[2], 10), high: parseInt(m[3], 10), type: m[4].toUpperCase(), data: {} };
         stateChanges = `${m[1]}: ARRAY[${m[2]}:${m[3]}]`; state.pc++;
@@ -3607,7 +3876,15 @@ CLOSEFILE "report.txt"`;
           else if (/^-?\d+\.\d+$/.test(valStr)) parsed = parseFloat(valStr);
           else if (/^TRUE$/i.test(valStr)) parsed = true;
           else if (/^FALSE$/i.test(valStr)) parsed = false;
-          state.memory[vn] = parsed; stateChanges += (stateChanges ? ', ' : '') + `${vn} = ${JSON.stringify(parsed)}`;
+          const arrM = vn.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]$/);
+          if (arrM && state.arrays[arrM[1]]) {
+            const k = splitCommaQuotes(arrM[2]).map(e => Math.round(evalExpression(e, cur))).join(',');
+            state.arrays[arrM[1]].data[k] = parsed;
+            stateChanges += (stateChanges ? ', ' : '') + `${arrM[1]}[${k}] = ${JSON.stringify(parsed)}`;
+          } else {
+            state.memory[vn] = parsed;
+            stateChanges += (stateChanges ? ', ' : '') + `${vn} = ${JSON.stringify(parsed)}`;
+          }
         }
         setRunStatus('RUNNING'); state.pc++;
       } else if (/^OUTPUT\s+(.+)$/i.test(line)) {
@@ -3645,6 +3922,10 @@ CLOSEFILE "report.txt"`;
             if (sp.body.includes('<-') || sp.body.includes('<--')) {
               const tok = sp.body.includes('<--') ? '<--' : '<-', [lh, rh] = sp.body.split(tok).map(s => s.trim());
               state.memory[lh] = evalExpression(rh, matchedLine);
+            } else if (/^OUTPUT\s+(.+)$/i.test(sp.body)) {
+              const vals = splitCommaQuotes(sp.body.match(/^OUTPUT\s+(.+)$/i)[1]).map(e => evalExpression(e, matchedLine));
+              outLog = vals.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join('');
+              appendConsole(outLog, 'stdout');
             }
             state.pc = cInfo.endLine + 1;
           } else {
@@ -3757,9 +4038,12 @@ CLOSEFILE "report.txt"`;
           if (state.skipToIO && res.isIO) { state.paused = true; state.skipToIO = false; setRunStatus('PAUSED (I/O)', 'paused'); btnRun.textContent = '▶ Resume'; break; }
           if (!state.skipToIO) await new Promise(r => setTimeout(r, Math.max(10, 610 - state.speed)));
         } catch (err) {
-          state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc;
-          appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err');
-          setRunStatus('ERROR', 'error'); applyHighlights();
+          if (err.message !== '__ABORT__') {
+            state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc;
+            appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err');
+            setRunStatus('ERROR', 'error'); applyHighlights();
+            renderFlowchartFromCode(codeTextarea.value, -1, state.errorLineIdx);
+          }
           state.running = state.paused = false; btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary'; break;
         }
       }
@@ -3776,7 +4060,13 @@ CLOSEFILE "report.txt"`;
       if (!state.running) { resetAllExecution(false); state.running = true; state.paused = true; }
       setRunStatus('STEP', 'paused');
       try { await stepExecution(state.executionId); }
-      catch (err) { state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc; appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err'); setRunStatus('ERROR', 'error'); applyHighlights(); }
+      catch (err) {
+        if (err.message !== '__ABORT__') {
+          state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc;
+          appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err');
+          setRunStatus('ERROR', 'error'); applyHighlights();
+        }
+      }
     };
     btnSkipIO.onclick = () => { state.skipToIO = true; if (!state.running || state.paused) { state.paused = false; if (!state.running) { resetAllExecution(false); state.running = true; } btnRun.textContent = '⏸ Pause'; runProgramLoop(state.executionId); } };
 
@@ -3787,7 +4077,7 @@ CLOSEFILE "report.txt"`;
       if (clearCon) consoleOutput.innerHTML = '';
       consoleInput.disabled = btnSubmitInput.disabled = true; consoleInput.value = ''; consoleInput.classList.remove('input-active');
       setRunStatus('READY'); btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary';
-      renderInspectors(); applyHighlights();
+      renderInspectors(); applyHighlights(); renderFlowchartFromCode(codeTextarea.value, -1, -1);
     }
     btnResetConsole.onclick = () => resetAllExecution(true);
     btnClearCode.onclick = () => { pushUndoSnapshot(''); codeTextarea.value = ''; saveCode(''); resetAllExecution(false); if (state.mode === 'block') renderTextToBlocks(''); syncCodeToInspectors(); };
