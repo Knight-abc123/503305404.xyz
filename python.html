@@ -293,9 +293,52 @@
     .right-dock { width: 400px; min-width: 0; background: var(--bg-panel); display: flex; flex-direction: column; flex-shrink: 0; overflow: hidden; transition: width 0.26s var(--ease-smooth), opacity 0.22s ease; }
     .inspector-section, .catalog-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
     .inspector-section.collapsed, .catalog-section.collapsed { display: none !important; }
-    .tab-bar { display: flex; background: #141416; border-bottom: 1px solid var(--border); overflow-x: auto; align-items: center; flex-shrink: 0; }
-    .tab-btn { padding: 8px 11px; background: transparent; border: none; color: var(--text-muted); font-size: 11px; font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease; }
+    .tab-bar {
+      display: flex;
+      background: #141416;
+      border-bottom: 1px solid var(--border);
+      height: calc(36px * var(--display-scale));
+      align-items: stretch;
+      flex-shrink: 0;
+      position: relative;
+    }
+    .tab-btn-scroll-wrap {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .tab-btn-scroll-wrap::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: calc(11px * var(--display-scale));
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+    }
     .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.08); }
+    .tab-bar-action {
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      border-left: 1px solid var(--border);
+      background: #141416;
+      flex-shrink: 0;
+      z-index: 5;
+    }
     .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
     .tab-content.active { display: flex; }
     .inspector-table-wrap { flex: 1; overflow: auto; padding: 8px; }
@@ -520,11 +563,15 @@
     <aside class="right-dock" id="rightDock">
       <section class="inspector-section" id="inspectorSection">
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="tabMemory">Memory</button>
-          <button class="tab-btn" data-tab="tabArrays">Collections</button>
-          <button class="tab-btn" data-tab="tabTrace">Trace</button>
-          <button class="tab-btn" data-tab="tabFlowchart">Flowchart</button>
-          <button class="btn btn-icon" id="btnCollapseInspectors" style="margin-left:auto; margin-right:5px; min-width:34px; min-height:30px; font-size:12px;">▶</button>
+          <div class="tab-btn-scroll-wrap">
+            <button class="tab-btn active" data-tab="tabMemory">Memory</button>
+            <button class="tab-btn" data-tab="tabArrays">Collections</button>
+            <button class="tab-btn" data-tab="tabTrace">Trace</button>
+            <button class="tab-btn" data-tab="tabFlowchart">Flowchart</button>
+          </div>
+          <div class="tab-bar-action">
+            <button class="btn btn-icon" id="btnCollapseInspectors" style="padding:2px 6px; font-size:10px;">▶</button>
+          </div>
         </div>
         <div class="tab-content active" id="tabMemory">
           <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Identifier</th><th>Type</th><th>Value</th></tr></thead><tbody id="memoryTableBody"><tr><td colspan="3" style="text-align:center; color:#64748b;">No variables defined</td></tr></tbody></table></div>
@@ -1735,9 +1782,15 @@ with open("notes.txt", "r") as f:
       bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); };
       bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
       wrap.addEventListener('wheel', e => {
-        e.preventDefault();
-        const r = wrap.getBoundingClientRect();
-        zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const r = wrap.getBoundingClientRect();
+          zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+          return;
+        }
+        flowState.userInteracted = true;
+        flowState.y -= e.deltaY;
+        applyFlowTransform();
       }, { passive: false });
       wrap.addEventListener('pointerdown', e => {
         if (e.target.closest('.flowchart-zoom-controls')) return;

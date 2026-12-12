@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pseudo-ide-v6';
+const CACHE_NAME = 'pseudo-ide-v7';
 const ASSETS = ['/pseudo', '/pseudo-manifest.json', '/images/pseudo-favicon.png?v=2'];
 
 self.addEventListener('install', (e) => {

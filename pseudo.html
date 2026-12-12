@@ -861,25 +861,52 @@
       display: flex;
       background: #141416;
       border-bottom: 1px solid var(--border);
-      overflow-x: auto;
-      align-items: center;
+      height: calc(36px * var(--display-scale));
+      align-items: stretch;
       flex-shrink: 0;
+      position: relative;
+    }
+    .tab-btn-scroll-wrap {
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
       -webkit-overflow-scrolling: touch;
     }
-    .tab-bar::-webkit-scrollbar { height: 3px; }
+    .tab-btn-scroll-wrap::-webkit-scrollbar { display: none; }
     .tab-btn {
-      padding: 8px 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 12px;
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: calc(11px * var(--display-scale));
       font-weight: 600;
       cursor: pointer;
       border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
       white-space: nowrap;
-      transition: color 0.14s ease, background-color 0.14s ease;
+      flex-shrink: 0;
+      transition: color 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
     }
-    .tab-btn.active { color: #ffffff; border-bottom-color: #ffffff; background: rgba(255, 255, 255, 0.08); }
+    .tab-btn.active {
+      color: #ffffff;
+      border-bottom-color: #ffffff;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .tab-bar-action {
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      border-left: 1px solid var(--border);
+      background: #141416;
+      flex-shrink: 0;
+      z-index: 5;
+    }
     .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
     .tab-content.active { display: flex; }
 
@@ -1072,6 +1099,8 @@
 
     /* FLOATING SIDEBAR RESTORERS */
     .flow-restore-btn {
+      z-index: 100 !important;
+      pointer-events: auto !important;
       position: absolute; z-index: 25; top: 12px;
       background: rgba(24, 24, 27, 0.94); border: 1px solid var(--border);
       color: var(--text); border-radius: 8px; padding: 6px 12px;
@@ -1525,12 +1554,16 @@
     <aside class="right-dock" id="rightDock">
       <section class="inspector-section" id="inspectorSection">
         <div class="tab-bar">
-          <button class="tab-btn active" data-tab="tabMemory">Memory</button>
-          <button class="tab-btn" data-tab="tabArrays">Arrays</button>
-          <button class="tab-btn" data-tab="tabTrace">Trace</button>
-          <button class="tab-btn" data-tab="tabPython">Python 3</button>
-          <button class="tab-btn" data-tab="tabFlowchart">Flowchart</button>
-          <button class="btn btn-icon" id="btnCollapseInspectors" title="Collapse Inspectors" style="margin-left:auto; margin-right:5px; padding:2px 6px; font-size:10px;">▶</button>
+          <div class="tab-btn-scroll-wrap">
+            <button class="tab-btn active" data-tab="tabMemory">Memory</button>
+            <button class="tab-btn" data-tab="tabArrays">Arrays</button>
+            <button class="tab-btn" data-tab="tabTrace">Trace</button>
+            <button class="tab-btn" data-tab="tabPython">Python 3</button>
+            <button class="tab-btn" data-tab="tabFlowchart">Flowchart</button>
+          </div>
+          <div class="tab-bar-action">
+            <button class="btn btn-icon" id="btnCollapseInspectors" title="Collapse Inspectors" style="padding:2px 6px; font-size:10px;">▶</button>
+          </div>
         </div>
 
         <div class="tab-content active" id="tabMemory">
@@ -2962,7 +2995,7 @@ CLOSEFILE "report.txt"`;
       bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); }; bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
       w.addEventListener('wheel', e => { e.preventDefault(); const r = w.getBoundingClientRect(); zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
       w.addEventListener('pointerdown', e => {
-        if (e.target.closest('.flowchart-zoom-controls')) return;
+        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
         const now = Date.now();
         if (flowPointers.size === 0 && now - _flowLastTap < 280) { _flowLastTap = 0; flowState.userInteracted = false; fitFlowchart(); return; }
         _flowLastTap = now; w.setPointerCapture(e.pointerId); flowPointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); w.classList.add('panning'); _flowLastPinch = null;
@@ -3244,7 +3277,7 @@ CLOSEFILE "report.txt"`;
 
     const edPtrs = new Map(); let _edPinch = null, _edMid = null;
     flowCanvasWrap.addEventListener('pointerdown', e => {
-      if (e.target.closest('.flowchart-zoom-controls')) return;
+      if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
       const portEl = e.target.closest('[data-port-node]');
       if (portEl) {
         e.stopPropagation();
@@ -3372,8 +3405,8 @@ CLOSEFILE "report.txt"`;
       fById('btnRestoreFlowLeft').style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
       fById('btnRestoreFlowRight').style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
     }
-    fById('btnRestoreFlowLeft').onclick = () => { flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
-    fById('btnRestoreFlowRight').onclick = () => { flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+        fById('btnRestoreFlowLeft').onclick = (e) => { e.stopPropagation(); flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+    fById('btnRestoreFlowRight').onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); }; syncPanelLayout(); updateFlowRestorers(); };
 
     flowEd.openEditor = function() {
       flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = [];
