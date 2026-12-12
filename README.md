@@ -18,3 +18,5 @@ https://search.503305404.xyz/
 https://pseudo.503305404.xyz/
 
 `mc.503305404.xyz`
+
+## Alternative Domain: https://FaresFares.org/
