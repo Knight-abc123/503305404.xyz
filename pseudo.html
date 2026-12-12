@@ -1155,6 +1155,7 @@
       .panel-top-header, .right-dock .tab-bar { position: sticky; top: 0; z-index: 10; }
       #btnCollapsePalette, #btnCollapseInspectors, #btnCollapseCatalog, #btnFlowCloseLeft, #btnFlowCloseRight { min-width: 34px !important; min-height: 30px !important; padding: 4px 9px !important; font-size: 13px !important; flex-shrink: 0 !important; }
       .drag-handle { padding: 6px 8px; font-size: 16px; }
+      .block-palette-panel, .flow-left-sidebar, .right-dock, .flow-right-sidebar, .flow-restore-btn, .flowchart-zoom-btn { box-shadow: none !important; }
       .flow-restore-btn { padding: 5px 9px; font-size: 10px; top: 8px; }
       .flow-restore-left { left: 8px; } .flow-restore-right { right: 8px; }
     }
@@ -2892,15 +2893,21 @@ CLOSEFILE "report.txt"`;
       return lines.join('\n');
     }
 
+    let _flowVw = 0, _flowVh = 0, _flowXformRaf = 0;
+    function refreshFlowViewport() {
+      if (!flowCanvasWrap) return;
+      _flowVw = flowCanvasWrap.clientWidth || 700;
+      _flowVh = flowCanvasWrap.clientHeight || 500;
+    }
     function applyFlowEdTransform() {
       if (!flowStage || !flowCanvasWrap) return;
-      const vw = flowCanvasWrap.clientWidth || 700, vh = flowCanvasWrap.clientHeight || 500;
+      if (!_flowVw || !_flowVh) refreshFlowViewport();
+      const vw = _flowVw, vh = _flowVh;
       const sw = (flowEd.canvasW || 1200) * flowEd.zoom, sh = (flowEd.canvasH || 900) * flowEd.zoom;
       flowEd.panX = sw <= vw ? Math.max(0, Math.min(vw - sw, flowEd.panX)) : Math.max(vw - sw, Math.min(0, flowEd.panX));
       flowEd.panY = sh <= vh ? Math.max(0, Math.min(vh - sh, flowEd.panY)) : Math.max(vh - sh, Math.min(0, flowEd.panY));
       flowStage.style.transform = `translate3d(${flowEd.panX}px, ${flowEd.panY}px, 0) scale(${flowEd.zoom})`;
     }
-    let _flowXformRaf = 0;
     function scheduleFlowEdTransform() {
       if (_flowXformRaf) return;
       _flowXformRaf = requestAnimationFrame(() => { _flowXformRaf = 0; applyFlowEdTransform(); });
@@ -2935,7 +2942,7 @@ CLOSEFILE "report.txt"`;
       if (!flowSvg) return null;
       let b = fById('flowLayerBorder'), eg = fById('flowLayerEdges'), ng = fById('flowLayerNodes'), pg = fById('flowLayerPreview');
       if (!b || !eg || !ng || !pg) {
-        flowSvg.innerHTML = '<rect id="flowLayerBorder" x="1" y="1" width="1198" height="898" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="1" stroke-dasharray="6,6" style="pointer-events:none;"/><g id="flowLayerEdges"></g><g id="flowLayerNodes"></g><g id="flowLayerPreview"></g>';
+        flowSvg.innerHTML = '<rect id="flowLayerBorder" x="1" y="1" width="1198" height="898" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" style="pointer-events:none;"/><g id="flowLayerEdges"></g><g id="flowLayerNodes"></g><g id="flowLayerPreview"></g>';
         b = fById('flowLayerBorder'); eg = fById('flowLayerEdges'); ng = fById('flowLayerNodes'); pg = fById('flowLayerPreview');
       }
       return { b, eg, ng, pg };
@@ -3093,7 +3100,6 @@ CLOSEFILE "report.txt"`;
         box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
       }
     };
-
     let _flowSyncTimer = 0;
     function flushFlowCodeSync() {
       if (_flowSyncTimer) { clearTimeout(_flowSyncTimer); _flowSyncTimer = 0; }
@@ -3120,7 +3126,7 @@ CLOSEFILE "report.txt"`;
     flowEd.renderSideCode = function() {
       const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
       if (!ta || !bp) return;
-      if (document.activeElement !== ta) ta.value = codeTextarea.value;
+      if (flowEd.codeMode === 'manual') { if (document.activeElement !== ta) ta.value = codeTextarea.value; return; }
       bp.innerHTML = '';
       const ls = codeTextarea.value.split('\n').filter(l => l.trim());
       if (!ls.length) { bp.innerHTML = '<div style="color:var(--text-muted);font-size:11px;">Empty</div>'; return; }
@@ -3326,8 +3332,9 @@ CLOSEFILE "report.txt"`;
           flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null;
           flowEd.render();
         }
+        refreshFlowViewport();
         flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        flowCanvasWrap.classList.add('panning'); if (flowStage) flowStage.style.willChange = 'transform'; _edPinch = null;
+        flowCanvasWrap.classList.add('panning'); _edPinch = null;
       });
 
       flowCanvasWrap.addEventListener('pointermove', e => {
@@ -3349,7 +3356,7 @@ CLOSEFILE "report.txt"`;
       const endEdPtr = e => {
         edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){}
         if (edPtrs.size < 2) _edPinch = null;
-        if (edPtrs.size === 0) { flowCanvasWrap.classList.remove('panning'); if (flowStage) flowStage.style.willChange = 'auto'; }
+        if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning');
       };
       flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
 
@@ -3429,7 +3436,7 @@ CLOSEFILE "report.txt"`;
       syncPanelLayout();
       flowEd.setCodeViewMode(state.mode);
       flowEd.reloadFromCode(false);
-      requestAnimationFrame(() => fitFlowEd());
+      requestAnimationFrame(() => { refreshFlowViewport(); fitFlowEd(); });
       updateFlowRestorers();
     };
     flowEd.close = function() {
@@ -4205,7 +4212,7 @@ CLOSEFILE "report.txt"`;
     else if (state.focus) { document.body.classList.add('focus-mode'); btnFocus.classList.add('active-toggle'); }
     window.addEventListener('resize', () => {
       if (isMobileView()) window.closeMobileDrawers();
-      if (flowEd.open) { applyFlowEdTransform(); updateFlowRestorers(); }
+      if (flowEd.open) { refreshFlowViewport(); applyFlowEdTransform(); updateFlowRestorers(); }
       else if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); }
     });
 
