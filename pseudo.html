@@ -2934,8 +2934,16 @@ CLOSEFILE "report.txt"`;
 
     flowEd.renderEditBox = function() {
       const box = fById('flowEditBox'); if (!box) return;
-      const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId), se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
+      const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId);
+      const se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
       if (sn) {
+        const curInp = fById('flowNodeTxtInp'), curSel = fById('flowNodeTypeSel');
+        if (curInp && box.dataset.nodeId === sn.id) {
+          if (document.activeElement !== curInp && curInp.value !== sn.text) curInp.value = sn.text;
+          if (curSel && curSel.value !== sn.type) curSel.value = sn.type;
+          return;
+        }
+        box.dataset.nodeId = sn.id;
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit (${sn.type})</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
           <input type="text" class="flow-edit-input" id="flowNodeTxtInp" value="${escapeXml(sn.text)}" />
           <select class="flow-edit-input" id="flowNodeTypeSel" style="padding:4px 6px;font-size:11px;">
@@ -2943,15 +2951,33 @@ CLOSEFILE "report.txt"`;
             <option value="io" ${sn.type==='io'?'selected':''}>Input / Output</option><option value="sub" ${sn.type==='sub'?'selected':''}>Subroutine</option>
             <option value="start" ${sn.type==='start'?'selected':''}>Start</option><option value="end" ${sn.type==='end'?'selected':''}>End</option>
           </select>`;
-        const inp = fById('flowNodeTxtInp'); if (inp) inp.oninput = e => { sn.text = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
-        const sel = fById('flowNodeTypeSel'); if (sel) sel.onchange = e => { pushFlowUndo(); sn.type = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
+        const inp = fById('flowNodeTxtInp');
+        if (inp) {
+          let lastUndoAt = 0;
+          inp.oninput = e => {
+            const now = Date.now();
+            if (now - lastUndoAt > 600) { pushFlowUndo(); lastUndoAt = now; }
+            sn.text = e.target.value;
+            flowEd.render();
+            flowEd.syncCodeFromGraph();
+          };
+        }
+        const sel = fById('flowNodeTypeSel');
+        if (sel) sel.onchange = e => {
+          pushFlowUndo(); sn.type = e.target.value;
+          delete box.dataset.nodeId; flowEd.render(); flowEd.syncCodeFromGraph();
+        };
         const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
       } else if (se) {
+        delete box.dataset.nodeId;
         box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit Arrow</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
           <div style="display:flex;gap:5px;"><button type="button" class="btn ${se.label===''?'active-toggle':''}" data-lbl="" style="flex:1">None</button><button type="button" class="btn ${se.label==='Yes'?'active-toggle':''}" data-lbl="Yes" style="flex:1">Yes</button><button type="button" class="btn ${se.label==='No'?'active-toggle':''}" data-lbl="No" style="flex:1">No</button></div>`;
         box.querySelectorAll('button[data-lbl]').forEach(b => b.onclick = () => { pushFlowUndo(); se.label = b.dataset.lbl; flowEd.render(); flowEd.syncCodeFromGraph(); });
         const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
-      } else box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
+      } else {
+        delete box.dataset.nodeId;
+        box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
+      }
     };
 
     flowEd.syncCodeFromGraph = function() {
