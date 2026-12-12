@@ -1262,9 +1262,31 @@
     .flow-mode-btn.active { background: rgba(255,255,255,0.14); color: #ffffff; }
     .flow-center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     .flow-canvas-wrap {
-      flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; cursor: grab; user-select: none;
-      background-color: #101012; background-image: radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1px); background-size: 20px 20px;
+      flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden;
+      touch-action: pan-y; cursor: default; user-select: none;
+      background-color: #101012;
+      background-image: radial-gradient(circle, rgba(255,255,255,0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+      scrollbar-width: thin; scrollbar-color: var(--border) transparent;
     }
+    .flow-canvas-wrap::-webkit-scrollbar { width: 6px; }
+    .flow-canvas-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .flow-canvas-wrap.panning { cursor: grabbing; }
+    .flow-canvas-wrap.connecting { cursor: crosshair; }
+
+    /* FLOATING SIDEBAR RESTORERS */
+    .flow-restore-btn {
+      position: absolute; z-index: 25; top: 12px;
+      background: rgba(24, 24, 27, 0.94); border: 1px solid var(--border);
+      color: var(--text); border-radius: 8px; padding: 6px 12px;
+      font-size: calc(10.5px * var(--display-scale)); font-weight: 600;
+      cursor: pointer; display: none; align-items: center; gap: 6px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+    .flow-restore-btn:hover { background: #27272a; border-color: #555; }
+    .flow-restore-left { left: 12px; }
+    .flow-restore-right { right: 12px; }
     .flow-canvas-wrap.panning { cursor: grabbing; } .flow-canvas-wrap.connecting { cursor: crosshair; }
     .flow-editor-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
     .flow-hint-pill { position: absolute; bottom: 12px; left: 12px; z-index: 15; background: rgba(24,24,27,0.92); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 11px; border-radius: 8px; font-size: calc(10.5px * var(--display-scale)); pointer-events: none; max-width: calc(100% - 140px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
