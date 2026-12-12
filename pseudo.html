@@ -2522,36 +2522,37 @@ CLOSEFILE "report.txt"`;
 
     // --- ORTHOGONAL 90-DEGREE ROUTER & GRAPH ENGINE ---
     function orthoPoints(x1, y1, d1, x2, y2, d2, laneBias = 0) {
-      const stub = 22, vec = { top: [0,-1], bottom: [0,1], left: [-1,0], right: [1,0] };
+      const vStub = 22, hStub = 60, vec = { top: [0,-1], bottom: [0,1], left: [-1,0], right: [1,0] };
       const [dx1, dy1] = vec[d1] || [0,1], [dx2, dy2] = vec[d2] || [0,-1];
       let pts = [[x1, y1]];
       if (d1 === 'bottom' && d2 === 'top' && y2 >= y1 + 12) {
         if (Math.abs(x1 - x2) <= 3) pts.push([x1, y2]);
         else { const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]); }
       } else if (d1 === 'right' && d2 === 'top' && y2 >= y1 + 6) {
-        if (x2 >= x1 + 10) pts.push([x2, y1], [x2, y2]);
+        if (x2 >= x1 + 64) pts.push([x2, y1], [x2, y2]);
         else {
-          const rx = Math.max(x1 + 26, x2 + 26) + laneBias * 16;
-          pts.push([rx, y1], [rx, y2 - 14], [x2, y2 - 14], [x2, y2]);
+          const rx = Math.max(x1 + 64, x2 + 64) + laneBias * 20;
+          pts.push([rx, y1], [rx, y2 - 16], [x2, y2 - 16], [x2, y2]);
         }
       } else if (d1 === 'left' && d2 === 'top' && y2 >= y1 + 6) {
-        if (x2 <= x1 - 10) pts.push([x2, y1], [x2, y2]);
+        if (x2 <= x1 - 64) pts.push([x2, y1], [x2, y2]);
         else {
-          const lx = Math.min(x1 - 26, x2 - 26) - laneBias * 16;
-          pts.push([lx, y1], [lx, y2 - 14], [x2, y2 - 14], [x2, y2]);
+          const lx = Math.min(x1 - 64, x2 - 64) - laneBias * 20;
+          pts.push([lx, y1], [lx, y2 - 16], [x2, y2 - 16], [x2, y2]);
         }
       } else if (d2 === 'left' && (y2 <= y1 || d1 === 'left' || d1 === 'bottom')) {
-        const sy = y1 + (d1 === 'bottom' ? stub : 0);
+        const sy = y1 + (d1 === 'bottom' ? vStub : 0);
         if (d1 === 'bottom') pts.push([x1, sy]);
-        const lx = Math.min(x1, x2) - 42 - laneBias * 20;
+        const lx = Math.min(x1, x2) - 64 - laneBias * 20;
         pts.push([lx, sy], [lx, y2], [x2, y2]);
       } else if (d2 === 'right') {
-        const sy = y1 + (d1 === 'bottom' ? stub : 0);
+        const sy = y1 + (d1 === 'bottom' ? vStub : 0);
         if (d1 === 'bottom') pts.push([x1, sy]);
-        const rx = Math.max(x1, x2) + 42 + laneBias * 20;
+        const rx = Math.max(x1, x2) + 64 + laneBias * 20;
         pts.push([rx, sy], [rx, y2], [x2, y2]);
       } else {
-        const sx = x1 + dx1 * stub, sy = y1 + dy1 * stub, ex = x2 + dx2 * stub, ey = y2 + dy2 * stub;
+        const s1 = dx1 !== 0 ? hStub : vStub, s2 = dx2 !== 0 ? hStub : vStub;
+        const sx = x1 + dx1 * s1, sy = y1 + dy1 * s1, ex = x2 + dx2 * s2, ey = y2 + dy2 * s2;
         pts.push([sx, sy]);
         if (y2 < y1 && d1 === 'bottom' && d2 === 'top') { const lx = Math.min(sx, ex) - 65 - laneBias * 20; pts.push([lx, sy], [lx, ey], [ex, ey]); }
         else if (dx1 !== 0 && dy2 !== 0) pts.push([ex, sy], [ex, ey]);
@@ -2615,7 +2616,10 @@ CLOSEFILE "report.txt"`;
       const st = isSel ? '#ffffff' : '#94a3b8', sw = isSel ? 2.6 : 1.7;
       let lbl = '';
       if (e.label) {
-        const lx = pts.length >= 2 ? Math.round((pts[0][0] + pts[1][0]) / 2) : x1, ly = pts.length >= 2 ? Math.round((pts[0][1] + pts[1][1]) / 2) : y1, lw = e.label.length * 7 + 12;
+        let lx = pts.length >= 2 ? Math.round((pts[0][0] + pts[1][0]) / 2) : x1, ly = pts.length >= 2 ? Math.round((pts[0][1] + pts[1][1]) / 2) : y1;
+        const lw = e.label.length * 7 + 12;
+        if (e.fromDir === 'right') lx = Math.max(x1 + lw / 2 + 10, lx);
+        else if (e.fromDir === 'left') lx = Math.min(x1 - lw / 2 - 10, lx);
         lbl = `<rect x="${lx-lw/2}" y="${ly-9}" width="${lw}" height="18" rx="4" fill="#18181b" stroke="${isSel?'#fff':'#2a2a2e'}" stroke-width="1"/><text x="${lx}" y="${ly+3.5}" fill="${e.label==='Yes'?'#34d399':e.label==='No'?'#fb7185':'#e2e8f0'}" font-size="10" font-family="'Lexend Giga', sans-serif" font-weight="600" text-anchor="middle" style="pointer-events:none;">${escapeXml(e.label)}</text>`;
       }
       const hit = interactive ? `<path class="flow-edge-hit" data-edge-id="${e.id}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>` : '';
@@ -2773,11 +2777,18 @@ CLOSEFILE "report.txt"`;
       const g = buildFlowGraphFromCode(pseudo), nMap = {}; g.nodes.forEach(n => nMap[n.id] = n);
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       g.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
-      const offX = 75 - minX, offY = 24 - minY; g.nodes.forEach(n => { n.x += offX; n.y += offY; });
-      flowState.svgW = Math.max(320, Math.ceil((maxX - minX) + 150)); flowState.svgH = Math.max(160, Math.ceil((maxY - minY) + 56));
+      let laneB = 0;
+      g.edges.forEach(e => {
+        const fn = nMap[e.fromId], tn = nMap[e.toId]; if (!fn || !tn) return;
+        const [x1, y1] = nodePortPos(fn, e.fromDir), [x2, y2] = nodePortPos(tn, e.toDir);
+        const pts = orthoPoints(x1, y1, e.fromDir, x2, y2, e.toDir, (e.toDir==='left'||e.toDir==='right'||e.fromDir==='right') ? laneB++ : 0);
+        pts.forEach(([px, py]) => { minX = Math.min(minX, px - 28); minY = Math.min(minY, py - 12); maxX = Math.max(maxX, px + 28); maxY = Math.max(maxY, py + 12); });
+      });
+      const offX = 28 - minX, offY = 24 - minY; g.nodes.forEach(n => { n.x += offX; n.y += offY; });
+      flowState.svgW = Math.max(320, Math.ceil((maxX - minX) + 56)); flowState.svgH = Math.max(160, Math.ceil((maxY - minY) + 48));
       flowchartSvg.setAttribute('width', flowState.svgW); flowchartSvg.setAttribute('height', flowState.svgH); flowchartSvg.setAttribute('viewBox', `0 0 ${flowState.svgW} ${flowState.svgH}`);
       let lane = 0;
-      flowchartSvg.innerHTML = g.edges.map(e => renderOrthoEdgeSvg(e, nMap, null, false, (e.toDir==='left'||e.toDir==='right') ? lane++ : 0)).join('')
+      flowchartSvg.innerHTML = g.edges.map(e => renderOrthoEdgeSvg(e, nMap, null, false, (e.toDir==='left'||e.toDir==='right'||e.fromDir==='right') ? lane++ : 0)).join('')
         + g.nodes.map(n => drawNodeShapeSvg(n, false, n.lineIdx >= 0 && n.lineIdx === activeLineIdx, n.lineIdx >= 0 && n.lineIdx === errorLineIdx)).join('');
       if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
       if (flowEd.open) flowEd.render();
