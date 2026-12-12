@@ -63,7 +63,12 @@
     .btn-warning { background: rgba(245,158,11,0.14); border-color: var(--warning); color: #fbbf24; }
     .btn-danger { background: rgba(239,68,68,0.14); border-color: var(--danger); color: #f87171; }
     .btn-icon { padding: 4px 7px; }
-    .btn.active-toggle, .switch-mode-btn.active { background: rgba(255,255,255,0.14); border-color: rgba(255,255,255,0.35); color: #fff; box-shadow: 0 0 10px rgba(255,255,255,0.06); }
+    .btn.active-toggle, .switch-mode-btn.active {
+      background: rgba(255,255,255,0.14);
+      border-color: rgba(255,255,255,0.35);
+      color: #fff;
+      box-shadow: 0 0 10px rgba(255,255,255,0.06);
+    }
     @media (hover: hover) and (pointer: fine) {
       .btn:hover:not(:disabled) { background: #fff; border-color: #fff; color: #121212; }
       .btn-warning:hover:not(:disabled) { background: var(--warning); color: #121212; border-color: var(--warning); }
@@ -100,7 +105,6 @@
       height: calc(29px * var(--display-scale)); border-radius: 6px; background: #18181b; border: 1px solid var(--border);
     }
     .speed-slider input { width: calc(40px * var(--display-scale)); accent-color: #fff; cursor: pointer; }
-
     /* WORKSPACE & RESIZERS */
     .app-workspace { display: flex; flex: 1; min-height: 0; overflow: hidden; position: relative; }
     .panel-resizer-v {
@@ -160,7 +164,7 @@
       overflow: hidden;
       transition: grid-template-columns 0.32s var(--ease-smooth), grid-template-rows 0.3s var(--ease-smooth);
     }
-    .editor-container { grid-column: 1; grid-row: 1; min-height: 80px; min-width: 220px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .editor-container { grid-column: 1; grid-row: 1; min-height: 80px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     #outputScreenResizer {
       display: flex; grid-column: 2; grid-row: 1;
       width: 0; opacity: 0; pointer-events: none; border: none; overflow: hidden;
@@ -181,7 +185,7 @@
     }
 
     body.screen-open:not(.focus-mode) .center-workspace {
-      grid-template-columns: minmax(110px, 1fr) 6px minmax(110px, var(--screen-w));
+      grid-template-columns: minmax(180px, 1fr) 6px minmax(160px, var(--screen-w));
     }
     body.screen-open:not(.focus-mode) #outputScreenResizer {
       width: 6px; opacity: 1; pointer-events: auto;
@@ -294,21 +298,50 @@
     .inspector-section, .catalog-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
     .inspector-section.collapsed, .catalog-section.collapsed { display: none !important; }
     .tab-bar {
-      display: flex; background: #141416; border-bottom: 1px solid var(--border);
-      height: calc(36px * var(--display-scale)); align-items: stretch; flex-shrink: 0; position: relative;
+      display: flex;
+      background: #141416;
+      border-bottom: 1px solid var(--border);
+      height: calc(36px * var(--display-scale));
+      align-items: stretch;
+      flex-shrink: 0;
+      position: relative;
     }
     .tab-btn-scroll-wrap {
-      display: flex; align-items: stretch; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
+      display: flex;
+      align-items: stretch;
+      flex: 1;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
     }
     .tab-btn-scroll-wrap::-webkit-scrollbar { display: none; }
     .tab-btn {
-      display: inline-flex; align-items: center; justify-content: center; padding: 0 12px;
-      background: transparent; border: none; color: var(--text-muted); font-size: calc(11px * var(--display-scale));
-      font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 9px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: calc(10.5px * var(--display-scale));
+      font-weight: 600;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
     }
     .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.08); }
     .tab-bar-action {
-      display: flex; align-items: center; padding: 0 6px; border-left: 1px solid var(--border); background: #141416; flex-shrink: 0; z-index: 5;
+      display: flex;
+      align-items: center;
+      padding: 0 6px;
+      border-left: 1px solid var(--border);
+      background: #141416;
+      flex-shrink: 0;
+      z-index: 5;
     }
     .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
     .tab-content.active { display: flex; }
@@ -464,7 +497,7 @@
       <div class="palette-group group-io"><div class="palette-group-title">Input / Output</div><div class="palette-item" data-code='print("Hello")'><span class="palette-item-text">print(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code='name = input("Enter: ")'><span class="palette-item-text">input(...)</span><button type="button" class="palette-add-btn">+</button></div></div>
       <div class="palette-group group-sel"><div class="palette-group-title">Conditionals</div><div class="palette-item" data-code="if x > 0:"><span class="palette-item-text">if ...:</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="elif x == 0:"><span class="palette-item-text">elif ...:</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="else:"><span class="palette-item-text">else:</span><button type="button" class="palette-add-btn">+</button></div></div>
       <div class="palette-group group-iter"><div class="palette-group-title">Loops</div><div class="palette-item" data-code="for i in range(1, 6):"><span class="palette-item-text">for i in range(...):</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="while count > 0:"><span class="palette-item-text">while ...:</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="break"><span class="palette-item-text">break</span><button type="button" class="palette-add-btn">+</button></div></div>
-      <div class="palette-group group-arr"><div class="palette-group-title">Lists & Dicts</div><div class="palette-item" data-code="items = [1, 2, 3]"><span class="palette-item-text">items = [...]</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="items.append(4)"><span class="palette-item-text">.append(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code='data = {"key": "val"}'><span class="palette-item-text">data = {...}</span><button type="button" class="palette-add-btn">+</button></div></div>
+      <div class="palette-group group-arr"><div class="palette-group-title">Lists &amp; Dicts</div><div class="palette-item" data-code="items = [1, 2, 3]"><span class="palette-item-text">items = [...]</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="items.append(4)"><span class="palette-item-text">.append(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code='data = {"key": "val"}'><span class="palette-item-text">data = {...}</span><button type="button" class="palette-add-btn">+</button></div></div>
       <div class="palette-group group-file"><div class="palette-group-title">File Handling</div><div class="palette-item" data-code='with open("data.txt", "w") as f:'><span class="palette-item-text">with open(...) as f:</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code='    f.write("hello\n")'><span class="palette-item-text">f.write(...)</span><button type="button" class="palette-add-btn">+</button></div></div>
       <div class="palette-group group-sub"><div class="palette-group-title">Functions</div><div class="palette-item" data-code="def greet(name):"><span class="palette-item-text">def ...(...):</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="    return value"><span class="palette-item-text">return ...</span><button type="button" class="palette-add-btn">+</button></div></div>
       <div class="palette-group group-gfx"><div class="palette-group-title">Output Screen (Turtle)</div><div class="palette-item" data-code="import turtle"><span class="palette-item-text">import turtle</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code='turtle.color("#38bdf8")'><span class="palette-item-text">turtle.color(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.forward(80)"><span class="palette-item-text">turtle.forward(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.right(90)"><span class="palette-item-text">turtle.right(...)</span><button type="button" class="palette-add-btn">+</button></div><div class="palette-item" data-code="turtle.circle(40)"><span class="palette-item-text">turtle.circle(...)</span><button type="button" class="palette-add-btn">+</button></div></div>
@@ -543,7 +576,6 @@
           <div class="tab-bar-action">
             <button class="btn btn-icon" id="btnCollapseInspectors" style="padding:2px 6px; font-size:10px;">▶</button>
           </div>
-        </div>
         </div>
         <div class="tab-content active" id="tabMemory">
           <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Identifier</th><th>Type</th><th>Value</th></tr></thead><tbody id="memoryTableBody"><tr><td colspan="3" style="text-align:center; color:#64748b;">No variables defined</td></tr></tbody></table></div>
@@ -775,7 +807,6 @@ with open("notes.txt", "r") as f:
     const getLineH = () => Math.round(20 * state.sizes.displayScale);
     const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
-    // --- UNDO STACK ---
     const undo = { stack: [], cur: '', restoring: false };
     function pushUndo(val) {
       if (undo.restoring || val === undo.cur) return;
@@ -796,7 +827,6 @@ with open("notes.txt", "r") as f:
       undo.restoring = false;
     };
 
-    // --- DISPLAY SCALE ---
     function applyScale() {
       const sc = Math.max(0.8, Math.min(1.5, Number(state.sizes.displayScale.toFixed(2))));
       state.sizes.displayScale = sc;
@@ -813,7 +843,6 @@ with open("notes.txt", "r") as f:
     $('btnZoomOut').onclick = () => { state.sizes.displayScale -= 0.1; applyScale(); saveSettings(); };
     $('btnZoomIn').onclick = () => { state.sizes.displayScale += 0.1; applyScale(); saveSettings(); };
 
-    // --- PANELS & DRAWER SYNC ---
     function syncPanels() {
       const mob = isMobile();
       if (mob && state.paletteOpen && (state.inspectorsOpen || state.catalogOpen)) {
@@ -897,7 +926,6 @@ with open("notes.txt", "r") as f:
     };
     mobileBackdrop.onclick = () => { state.paletteOpen = state.inspectorsOpen = state.catalogOpen = false; syncPanels(); };
 
-    // --- RESIZERS ---
     function makeResizer(el, onDrag) {
       el.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -996,7 +1024,6 @@ with open("notes.txt", "r") as f:
       saveSettings();
     };
 
-    // --- PYTHON BLOCKS & DRAG-AND-DROP ---
     function classifyPy(raw) {
       const t = raw.trim();
       if (t.startsWith('#')) return { cls: 'comment-block', badge: '#', kind: 'COMMENT' };
@@ -1213,7 +1240,6 @@ with open("notes.txt", "r") as f:
       if (state.mode === 'block') renderTextToBlocks(out);
     };
 
-    // --- CANVAS TURTLE ENGINE ---
     const outCanvas = $('outputCanvas'), outCtx = outCanvas.getContext('2d');
     const ovCanvas = $('turtleOverlay'), ovCtx = ovCanvas.getContext('2d');
     let showGrid = false;
@@ -1337,7 +1363,6 @@ with open("notes.txt", "r") as f:
       Turtle: () => PY_TURTLE
     };
 
-    // --- PYTHON 3 RUNTIME ---
     const PY_BUILTINS = {
       len: x => Array.isArray(x) || typeof x === 'string' ? x.length : (x && typeof x === 'object' ? Object.keys(x).length : 0),
       int: x => Math.trunc(Number(x)), float: x => Number(x), str: x => String(x), bool: x => Boolean(x),
@@ -1539,12 +1564,14 @@ with open("notes.txt", "r") as f:
         $('btnRun').className = 'btn btn-primary';
         state.execLineIdx = -1;
         applyHighlights();
+        if (state.activeTab === 'tabFlowchart') renderFlowchart();
         return false;
       }
 
       const cur = state.pc, t = state.lines[cur].trim();
       state.execLineIdx = cur;
       applyHighlights();
+      if (state.activeTab === 'tabFlowchart') renderFlowchart();
       if (!t || t.startsWith('#') || /^(?:import|from)\s+/.test(t)) {
         state.pc++;
         return { io: false };
@@ -1705,7 +1732,6 @@ with open("notes.txt", "r") as f:
       $('traceWrap').scrollTop = $('traceWrap').scrollHeight;
     }
 
-    // --- ORTHOGONAL FLOWCHART RENDERER ---
     const _flowMeasureCanvas = document.createElement('canvas');
     const _flowMeasureCtx = _flowMeasureCanvas.getContext('2d');
     const flowState = { zoom: 1, x: 0, y: 0, svgW: 360, svgH: 300, userInteracted: false };
@@ -1764,6 +1790,7 @@ with open("notes.txt", "r") as f:
           zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
           return;
         }
+        e.preventDefault();
         flowState.userInteracted = true;
         flowState.y -= e.deltaY;
         applyFlowTransform();
@@ -1836,14 +1863,14 @@ with open("notes.txt", "r") as f:
 
       const H = 42;
       const formattedItems = items.map(it => {
-        const maxLen = 25;
+        const maxLen = 24;
         const disp = it.t.length > maxLen ? it.t.slice(0, maxLen - 1) + '…' : it.t;
         return { ...it, disp, tw: measureFlowText(disp) };
       });
 
-      let maxTw = 130;
-      formattedItems.forEach(it => { maxTw = Math.max(maxTw, it.tw + 48); });
-      const W = Math.min(260, Math.max(160, Math.ceil(maxTw)));
+      let maxTw = 120;
+      formattedItems.forEach(it => { maxTw = Math.max(maxTw, it.tw + 44); });
+      const W = Math.min(260, Math.max(150, Math.ceil(maxTw)));
       const cx = Math.ceil(40 + W / 2), stepY = H + 26;
       let y = 20;
       const parts = [];
@@ -2007,8 +2034,10 @@ with open("notes.txt", "r") as f:
       try {
         await stepPython(state.executionId);
       } catch (e) {
-        logConsole(`Error (Line ${state.pc + 1}): ${e.message}`, 'err');
-        setStatus('ERROR', 'error');
+        if (e.message !== '__ABORT__') {
+          logConsole(`Error (Line ${state.pc + 1}): ${e.message}`, 'err');
+          setStatus('ERROR', 'error');
+        }
       }
     };
 
@@ -2038,7 +2067,6 @@ with open("notes.txt", "r") as f:
       saveSettings();
     };
 
-    // --- TABS, CATALOG, PRESETS & FILES ---
     document.querySelectorAll('.tab-btn').forEach(b => {
       b.onclick = () => {
         document.querySelectorAll('.tab-btn, .tab-content').forEach(x => x.classList.remove('active'));
