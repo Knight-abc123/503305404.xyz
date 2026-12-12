@@ -322,7 +322,6 @@
     .panel-resizer-h:hover, .panel-resizer-h.dragging { background: #ffffff; }
     .panel-resizer-h:hover::after, .panel-resizer-h.dragging::after { background: #121212; width: 50px; }
     .panel-resizer-h.hidden { height: 0; border: none; opacity: 0; pointer-events: none; overflow: hidden; }
-
     /* PALETTE */
     .block-palette-panel {
       width: 260px;
@@ -880,11 +879,11 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 0 12px;
+      padding: 0 9px;
       background: transparent;
       border: none;
       color: var(--text-muted);
-      font-size: calc(11px * var(--display-scale));
+      font-size: calc(10.5px * var(--display-scale));
       font-weight: 600;
       cursor: pointer;
       border-bottom: 2px solid transparent;
@@ -1097,11 +1096,10 @@
     .flow-editor-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; will-change: transform; }
     .flow-hint-pill { position: absolute; bottom: 12px; left: 12px; z-index: 15; background: rgba(24,24,27,0.92); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 11px; border-radius: 8px; font-size: calc(10.5px * var(--display-scale)); pointer-events: none; max-width: calc(100% - 140px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* FLOATING SIDEBAR RESTORERS */
     .flow-restore-btn {
       z-index: 100 !important;
       pointer-events: auto !important;
-      position: absolute; z-index: 25; top: 12px;
+      position: absolute; top: 12px;
       background: rgba(24, 24, 27, 0.94); border: 1px solid var(--border);
       color: var(--text); border-radius: 8px; padding: 6px 12px;
       font-size: calc(10.5px * var(--display-scale)); font-weight: 600;
@@ -1119,7 +1117,7 @@
     @media (pointer: coarse) { .flow-node-port { opacity: 0.72; } }
     .flow-edge-hit { cursor: pointer; }
     .flow-console-slot { display: flex; flex-direction: column; flex-shrink: 0; }
-    .flow-console-slot .console-panel { height: 175px !important; border-top: 1px solid var(--border); }
+    .flow-console-slot .console-panel { width: 100% !important; min-height: 75px; max-height: 60vh; border-top: none; }
     .flow-right-sidebar { width: 340px; min-width: 0; background: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0; transition: width 0.22s var(--ease-smooth), opacity 0.18s ease; }
     .flow-right-sidebar.collapsed { width: 0 !important; opacity: 0; pointer-events: none; overflow: hidden; border-left: none; }
     .flow-edit-box { padding: 10px 12px; border-bottom: 1px solid var(--border); background: #141416; display: flex; flex-direction: column; gap: 7px; flex-shrink: 0; }
@@ -1130,205 +1128,63 @@
     .flow-blocks-preview { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 5px; background: #141416; }
     .flow-blocks-preview.active { display: flex; }
 
-    /* DESKTOP ONLY (>= 861px) */
+    /* DESKTOP & MOBILE DRAWERS */
     @media (min-width: 861px) {
-      .block-palette-panel, .right-dock {
-        transition: width 0.22s var(--ease-smooth), opacity 0.18s ease;
-      }
-      .block-palette-panel.collapsed,
-      .right-dock.collapsed {
-        width: 0 !important;
-        opacity: 0;
-        pointer-events: none;
-        overflow: hidden;
-      }
-      body.focus-mode .block-palette-panel,
-      body.focus-mode #paletteResizer,
-      body.focus-mode .right-dock,
-      body.focus-mode #rightDockResizer {
-        display: none !important;
-      }
+      .block-palette-panel, .right-dock { transition: width 0.22s var(--ease-smooth), opacity 0.18s ease; }
+      .block-palette-panel.collapsed, .right-dock.collapsed { width: 0 !important; opacity: 0; pointer-events: none; overflow: hidden; }
+      body.focus-mode .block-palette-panel, body.focus-mode #paletteResizer, body.focus-mode .right-dock, body.focus-mode #rightDockResizer { display: none !important; }
       body.focus-mode .center-workspace { flex-direction: row !important; }
       body.focus-mode .editor-container { flex: 1 1 auto !important; height: 100% !important; min-width: 180px !important; }
-      body.focus-mode #consoleResizer {
-        width: 8px !important; height: 100% !important; cursor: col-resize !important;
-        border-top: none !important; border-bottom: none !important;
-        border-left: 1px solid var(--border) !important; border-right: 1px solid #141416 !important;
-      }
+      body.focus-mode #consoleResizer { width: 8px !important; height: 100% !important; cursor: col-resize !important; border-top: none !important; border-bottom: none !important; border-left: 1px solid var(--border) !important; border-right: 1px solid #141416 !important; }
       body.focus-mode #consoleResizer::after { width: 3px !important; height: 36px !important; }
       body.focus-mode .console-panel { width: 44%; min-width: 180px !important; max-width: 80vw !important; height: 100% !important; border-top: none !important; }
       body.focus-mode .flow-left-sidebar, body.focus-mode .flow-right-sidebar, body.focus-mode #flowLeftResizer, body.focus-mode #flowRightResizer { display: none !important; }
     }
 
-    /* BACKDROP & MOBILE DRAWERS (<= 860px) */
-    .mobile-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.65);
-      z-index: 70;
-      visibility: hidden;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.22s var(--ease-smooth), visibility 0s linear 0.22s;
-    }
-    .mobile-backdrop.active {
-      visibility: visible;
-      opacity: 1;
-      pointer-events: auto;
-      transition: opacity 0.22s var(--ease-smooth), visibility 0s linear 0s;
-    }
+    .mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 70; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease-smooth), visibility 0s linear 0.22s; }
+    .mobile-backdrop.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.22s var(--ease-smooth), visibility 0s; }
 
     @media (max-width: 860px) {
       .panel-resizer-v, #btnFocus { display: none !important; }
-
-      .block-palette-panel, .flow-left-sidebar {
-        position: fixed;
-        top: 0; bottom: 0; left: 0;
-        width: 80vw !important;
-        max-width: 330px;
-        z-index: 80;
-        box-shadow: 8px 0 28px rgba(0,0,0,0.65);
-        visibility: visible;
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-        transition: transform 0.24s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0s;
-      }
-      .block-palette-panel.collapsed, .flow-left-sidebar.collapsed {
-        transform: translate3d(-105%, 0, 0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: transform 0.22s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0.22s;
-      }
-
+      .block-palette-panel, .flow-left-sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: 80vw !important; max-width: 330px; z-index: 80; box-shadow: 8px 0 28px rgba(0,0,0,0.65); visibility: visible; opacity: 1; transform: translate3d(0, 0, 0); transition: transform 0.24s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0s; }
+      .block-palette-panel.collapsed, .flow-left-sidebar.collapsed { transform: translate3d(-105%, 0, 0); opacity: 0; visibility: hidden; pointer-events: none; transition: transform 0.22s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0.22s; }
       .palette-add-btn { width: 34px; height: 34px; font-size: 20px; border-radius: 7px; }
       .palette-item { padding: 8px 8px 8px 12px; font-size: 11.5px; }
-
-      .right-dock, .flow-right-sidebar {
-        position: fixed;
-        top: 0; bottom: 0; right: 0;
-        width: 84vw !important;
-        max-width: 420px;
-        z-index: 80;
-        box-shadow: -8px 0 28px rgba(0,0,0,0.65);
-        visibility: visible;
-        opacity: 1;
-        transform: translate3d(0, 0, 0);
-        transition: transform 0.24s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0s;
-      }
-      .right-dock.collapsed, .flow-right-sidebar.collapsed {
-        transform: translate3d(105%, 0, 0);
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-        transition: transform 0.22s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0.22s;
-      }
-
+      .right-dock, .flow-right-sidebar { position: fixed; top: 0; bottom: 0; right: 0; width: 84vw !important; max-width: 420px; z-index: 80; box-shadow: -8px 0 28px rgba(0,0,0,0.65); visibility: visible; opacity: 1; transform: translate3d(0, 0, 0); transition: transform 0.24s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0s; }
+      .right-dock.collapsed, .flow-right-sidebar.collapsed { transform: translate3d(105%, 0, 0); opacity: 0; visibility: hidden; pointer-events: none; transition: transform 0.22s var(--ease-smooth), opacity 0.18s ease, visibility 0s linear 0.22s; }
       .center-workspace { width: 100%; }
       .console-panel { height: 210px; }
       .stack-block { padding: 8px; }
       .stack-block input.block-field, .case-child-row input.block-field { font-size: 13px; padding: 5px 7px; }
       .panel-top-header, .right-dock .tab-bar { position: sticky; top: 0; z-index: 10; }
-      #btnCollapsePalette, #btnCollapseInspectors, #btnCollapseCatalog, #btnFlowCloseLeft, #btnFlowCloseRight {
-        min-width: 34px !important; min-height: 30px !important; padding: 4px 9px !important; font-size: 13px !important; flex-shrink: 0 !important;
-      }
+      #btnCollapsePalette, #btnCollapseInspectors, #btnCollapseCatalog, #btnFlowCloseLeft, #btnFlowCloseRight { min-width: 34px !important; min-height: 30px !important; padding: 4px 9px !important; font-size: 13px !important; flex-shrink: 0 !important; }
       .drag-handle { padding: 6px 8px; font-size: 16px; }
       .flow-hint-pill { display: none; }
     }
 
     /* FOOTER */
-    .app-footer {
-      position: relative;
-      background: var(--bg-panel);
-      border-top: 1px solid var(--border);
-      min-height: calc(40px * var(--display-scale));
-      padding: calc(5px * var(--display-scale)) calc(10px * var(--display-scale));
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overflow-y: hidden;
-      white-space: nowrap;
-      gap: calc(14px * var(--display-scale));
-      font-size: calc(11px * var(--display-scale));
-      color: var(--text-muted);
-      flex-shrink: 0;
-      z-index: 50;
-      -webkit-overflow-scrolling: touch;
-      scrollbar-width: thin;
-      scrollbar-color: var(--border) transparent;
-    }
-    .app-footer::-webkit-scrollbar { height: 4px; }
-    .app-footer::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
-    .footer-center-info {
-      display: flex;
-      align-items: center;
-      justify-content: flex-start;
-      flex-wrap: nowrap;
-      white-space: nowrap;
-      gap: calc(7px * var(--display-scale));
-      text-align: left;
-      flex-shrink: 0;
-    }
+    .app-footer { position: relative; background: var(--bg-panel); border-top: 1px solid var(--border); min-height: calc(40px * var(--display-scale)); padding: calc(5px * var(--display-scale)) calc(10px * var(--display-scale)); display: flex; align-items: center; justify-content: space-between; flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; white-space: nowrap; gap: calc(14px * var(--display-scale)); font-size: calc(11px * var(--display-scale)); color: var(--text-muted); flex-shrink: 0; z-index: 50; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+    .app-footer::-webkit-scrollbar { height: 4px; } .app-footer::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    .footer-center-info { display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; white-space: nowrap; gap: calc(7px * var(--display-scale)); text-align: left; flex-shrink: 0; }
     .app-footer a { color: #ffffff; text-decoration: none; font-weight: 500; transition: color 0.14s ease; }
     .app-footer-sep { color: #444; user-select: none; }
-    .footer-zoom-controls {
-      display: inline-flex;
-      align-items: center;
-      flex-wrap: nowrap;
-      white-space: nowrap;
-      gap: calc(4px * var(--display-scale));
-      margin-left: auto;
-      flex-shrink: 0;
-    }
-    .footer-size-btn {
-      width: calc(28px * var(--display-scale));
-      height: calc(27px * var(--display-scale));
-      padding: 0;
-      font-size: calc(13px * var(--display-scale));
-      font-weight: 700;
-      line-height: 1;
-      border-radius: 6px;
-    }
-    .app-footer a.footer-home-btn, .footer-mat-btn {
-      height: calc(27px * var(--display-scale));
-      padding: 0 calc(9px * var(--display-scale));
-      font-size: calc(10.5px * var(--display-scale));
-      font-weight: 500;
-      border-radius: 6px;
-      text-decoration: none;
-    }
+    .footer-zoom-controls { display: inline-flex; align-items: center; flex-wrap: nowrap; white-space: nowrap; gap: calc(4px * var(--display-scale)); margin-left: auto; flex-shrink: 0; }
+    .footer-size-btn { width: calc(28px * var(--display-scale)); height: calc(27px * var(--display-scale)); padding: 0; font-size: calc(13px * var(--display-scale)); font-weight: 700; line-height: 1; border-radius: 6px; }
+    .app-footer a.footer-home-btn, .footer-mat-btn { height: calc(27px * var(--display-scale)); padding: 0 calc(9px * var(--display-scale)); font-size: calc(10.5px * var(--display-scale)); font-weight: 500; border-radius: 6px; text-decoration: none; }
     .app-footer a.footer-home-btn { color: var(--text); }
     @media (hover: hover) and (pointer: fine) {
       .app-footer a:hover { color: #cccccc; text-decoration: underline; }
-      .app-footer a.footer-home-btn:hover {
-        color: #121212;
-        background: #ffffff;
-        border-color: #ffffff;
-        text-decoration: none;
-      }
+      .app-footer a.footer-home-btn:hover { color: #121212; background: #ffffff; border-color: #ffffff; text-decoration: none; }
     }
-    .footer-right-sep {
-      width: 1px;
-      height: calc(18px * var(--display-scale));
-      background: var(--border);
-      margin: 0 calc(2px * var(--display-scale));
-      flex-shrink: 0;
-    }
+    .footer-right-sep { width: 1px; height: calc(18px * var(--display-scale)); background: var(--border); margin: 0 calc(2px * var(--display-scale)); flex-shrink: 0; }
 
     .app-only-control { display: none !important; }
     body.is-app-mode .app-only-control { display: inline-flex !important; }
     body.is-app-mode .web-only-control { display: none !important; }
     body.is-app-mode header { padding-top: max(calc(5px * var(--display-scale)), env(safe-area-inset-top)); }
     body.is-app-mode .app-footer { padding-bottom: max(calc(5px * var(--display-scale)), env(safe-area-inset-bottom)); }
-    .footer-mat-btn.active {
-      background: var(--primary) !important;
-      border-color: var(--accent) !important;
-      color: #ffffff !important;
-    }
+    .footer-mat-btn.active { background: var(--primary) !important; border-color: var(--accent) !important; color: #ffffff !important; }
 
-    /* Dynamic Material You Surface Mapping */
     body.material-you, body.material-you .center-workspace, body.material-you .text-editor-wrap,
     body.material-you .block-editor-wrap, body.material-you .flowchart-svg-wrap,
     body.material-you .flow-editor-overlay, body.material-you .flow-canvas-wrap { background-color: var(--bg-dark) !important; }
@@ -1344,13 +1200,7 @@
     body.material-you .catalog-item, body.material-you table.data-table th, body.material-you .flow-symbol-card { background-color: var(--bg-card) !important; border-color: var(--border) !important; }
     body.material-you .btn.active-toggle, body.material-you .switch-mode-btn.active,
     body.material-you .btn-primary, body.material-you .flow-mode-btn.active { background-color: var(--primary) !important; border-color: var(--accent) !important; color: var(--text) !important; }
-
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        animation: none !important;
-        transition: none !important;
-      }
-    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
@@ -1549,6 +1399,7 @@
         </div>
       </div>
     </main>
+
     <div class="panel-resizer-v" id="rightDockResizer" title="Drag to resize Inspectors"></div>
 
     <aside class="right-dock" id="rightDock">
@@ -1689,7 +1540,9 @@
             <button type="button" class="btn flowchart-zoom-btn" id="btnFlowExitFullscreen" title="Exit Full Screen (Esc)" style="font-size:13px;">✕</button>
           </div>
         </div>
-        <div class="flow-console-slot" id="flowConsoleSlot"></div>
+        <div class="flow-console-slot" id="flowConsoleSlot">
+          <div class="panel-resizer-h" id="flowConsoleResizer" title="Drag to resize Console" style="display:none;"></div>
+        </div>
       </div>
 
       <div class="panel-resizer-v" id="flowRightResizer" title="Drag to resize inspector sidebar"></div>
@@ -1716,7 +1569,7 @@
       </aside>
     </div>
 
-  </div> <!-- END .app-workspace -->
+  </div>
 
   <footer class="app-footer">
     <div class="footer-center-info">
@@ -1739,7 +1592,6 @@
     <span id="footerMenuContent" style="display:none"></span>
     <span id="btnFooterMenu" style="display:none"></span>
   </footer>
-
   <script>
     const DEFAULT_CODE = `// Full Feature Stress Test
 CONSTANT BONUS_MARK = 5
@@ -1823,186 +1675,43 @@ ENDWHILE
 CLOSEFILE "report.txt"`;
 
     const CATALOG_DATA = [
-      {
-        category: 'Comments',
-        color: 'var(--color-comment)',
-        items: [
-          { syntax: '// ...', insertCode: '// ', def: 'Single-line comment. Ignored by the runner.', example: '// Calculate total' }
-        ]
-      },
-      {
-        category: 'Variables & Data Types',
-        color: 'var(--color-var)',
-        items: [
-          { syntax: 'DECLARE ... : ...', insertCode: 'DECLARE ', def: 'Declares a variable (INTEGER, REAL, STRING, CHAR, BOOLEAN).', example: 'DECLARE Count : INTEGER' },
-          { syntax: 'CONSTANT ... = ...', insertCode: 'CONSTANT ', def: 'Defines an immutable constant.', example: 'CONSTANT MAX_TRIES = 3' },
-          { syntax: '... <- ...', insertCode: ' <- ', def: 'Assignment operator.', example: 'Total <- Price * Quantity' }
-        ]
-      },
-      {
-        category: 'Input / Output',
-        color: 'var(--color-io)',
-        items: [
-          { syntax: 'INPUT ...', insertCode: 'INPUT ', def: 'Reads input from console into variable.', example: 'INPUT Name' },
-          { syntax: 'OUTPUT ...', insertCode: 'OUTPUT ', def: 'Displays values in the console.', example: 'OUTPUT "Score: ", Score' }
-        ]
-      },
-      {
-        category: 'Selection',
-        color: 'var(--color-sel)',
-        items: [
-          { syntax: 'IF ... THEN', insertCode: 'IF  THEN', def: 'Conditional branch.', example: 'IF Age >= 18 THEN\n  OUTPUT "Adult"\nENDIF' },
-          { syntax: 'ELSEIF ... THEN', insertCode: 'ELSEIF  THEN', def: 'Alternative condition.', example: 'ELSEIF Score >= 50 THEN' },
-          { syntax: 'ELSE / ENDIF', insertCode: 'ELSE', def: 'Fallback branch and end of IF.', example: 'ELSE\n  OUTPUT "Fail"\nENDIF' },
-          { syntax: 'CASE OF ... / ENDCASE', insertCode: 'CASE OF ', def: 'Multi-way selection.', example: 'CASE OF Grade\n  "A" : OUTPUT "Top"\nENDCASE' }
-        ]
-      },
-      {
-        category: 'Iteration',
-        color: 'var(--color-iter)',
-        items: [
-          { syntax: 'FOR ... <- ... TO ... STEP ...', insertCode: 'FOR ', def: 'Count-controlled loop closed with NEXT.', example: 'FOR i <- 1 TO 5 STEP 1\n  OUTPUT i\nNEXT i' },
-          { syntax: 'WHILE ... DO / ENDWHILE', insertCode: 'WHILE  DO', def: 'Pre-condition loop.', example: 'WHILE Count < 5 DO\n  Count <- Count + 1\nENDWHILE' },
-          { syntax: 'REPEAT / UNTIL ...', insertCode: 'REPEAT', def: 'Post-condition loop.', example: 'REPEAT\n  INPUT Pass\nUNTIL Pass = "1234"' }
-        ]
-      },
-      {
-        category: 'Arrays',
-        color: 'var(--color-arr)',
-        items: [
-          { syntax: 'DECLARE ... : ARRAY[1:...] OF ...', insertCode: 'DECLARE ', def: 'Fixed-size 1D/2D array.', example: 'DECLARE Marks : ARRAY[1:10] OF INTEGER' },
-          { syntax: '...[...] <- ...', insertCode: ' <- ', def: 'Array element assignment.', example: 'Marks[i] <- 95' }
-        ]
-      },
-      {
-        category: 'File Handling',
-        color: 'var(--color-file)',
-        items: [
-          { syntax: 'OPENFILE / READFILE / WRITEFILE / CLOSEFILE', insertCode: 'OPENFILE ', def: 'Virtual text file I/O.', example: 'OPENFILE "log.txt" FOR WRITE' }
-        ]
-      },
-      {
-        category: 'Procedures & Functions',
-        color: 'var(--color-sub)',
-        items: [
-          { syntax: 'PROCEDURE / CALL / ENDPROCEDURE', insertCode: 'PROCEDURE ', def: 'Reusable subroutine.', example: 'CALL PrintLine(5)' },
-          { syntax: 'FUNCTION ... RETURNS ... / RETURN', insertCode: 'FUNCTION ', def: 'Subroutine returning a value.', example: 'RETURN Total' }
-        ]
-      }
+      { category: 'Comments', color: 'var(--color-comment)', items: [{ syntax: '// ...', insertCode: '// ', def: 'Single-line comment. Ignored by the runner.', example: '// Calculate total' }] },
+      { category: 'Variables & Data Types', color: 'var(--color-var)', items: [
+        { syntax: 'DECLARE ... : ...', insertCode: 'DECLARE ', def: 'Declares a variable (INTEGER, REAL, STRING, CHAR, BOOLEAN).', example: 'DECLARE Count : INTEGER' },
+        { syntax: 'CONSTANT ... = ...', insertCode: 'CONSTANT ', def: 'Defines an immutable constant.', example: 'CONSTANT MAX_TRIES = 3' },
+        { syntax: '... <- ...', insertCode: ' <- ', def: 'Assignment operator.', example: 'Total <- Price * Quantity' }
+      ]},
+      { category: 'Input / Output', color: 'var(--color-io)', items: [
+        { syntax: 'INPUT ...', insertCode: 'INPUT ', def: 'Reads input from console into variable.', example: 'INPUT Name' },
+        { syntax: 'OUTPUT ...', insertCode: 'OUTPUT ', def: 'Displays values in the console.', example: 'OUTPUT "Score: ", Score' }
+      ]},
+      { category: 'Selection', color: 'var(--color-sel)', items: [
+        { syntax: 'IF ... THEN', insertCode: 'IF  THEN', def: 'Conditional branch.', example: 'IF Age >= 18 THEN\n  OUTPUT "Adult"\nENDIF' },
+        { syntax: 'ELSEIF ... THEN', insertCode: 'ELSEIF  THEN', def: 'Alternative condition.', example: 'ELSEIF Score >= 50 THEN' },
+        { syntax: 'ELSE / ENDIF', insertCode: 'ELSE', def: 'Fallback branch and end of IF.', example: 'ELSE\n  OUTPUT "Fail"\nENDIF' },
+        { syntax: 'CASE OF ... / ENDCASE', insertCode: 'CASE OF ', def: 'Multi-way selection.', example: 'CASE OF Grade\n  "A" : OUTPUT "Top"\nENDCASE' }
+      ]},
+      { category: 'Iteration', color: 'var(--color-iter)', items: [
+        { syntax: 'FOR ... <- ... TO ... STEP ...', insertCode: 'FOR ', def: 'Count-controlled loop closed with NEXT.', example: 'FOR i <- 1 TO 5 STEP 1\n  OUTPUT i\nNEXT i' },
+        { syntax: 'WHILE ... DO / ENDWHILE', insertCode: 'WHILE  DO', def: 'Pre-condition loop.', example: 'WHILE Count < 5 DO\n  Count <- Count + 1\nENDWHILE' },
+        { syntax: 'REPEAT / UNTIL ...', insertCode: 'REPEAT', def: 'Post-condition loop.', example: 'REPEAT\n  INPUT Pass\nUNTIL Pass = "1234"' }
+      ]},
+      { category: 'Arrays', color: 'var(--color-arr)', items: [
+        { syntax: 'DECLARE ... : ARRAY[1:...] OF ...', insertCode: 'DECLARE ', def: 'Fixed-size 1D/2D array.', example: 'DECLARE Marks : ARRAY[1:10] OF INTEGER' },
+        { syntax: '...[...] <- ...', insertCode: ' <- ', def: 'Array element assignment.', example: 'Marks[i] <- 95' }
+      ]},
+      { category: 'File Handling', color: 'var(--color-file)', items: [
+        { syntax: 'OPENFILE / READFILE / WRITEFILE / CLOSEFILE', insertCode: 'OPENFILE ', def: 'Virtual text file I/O.', example: 'OPENFILE "log.txt" FOR WRITE' }
+      ]},
+      { category: 'Procedures & Functions', color: 'var(--color-sub)', items: [
+        { syntax: 'PROCEDURE / CALL / ENDPROCEDURE', insertCode: 'PROCEDURE ', def: 'Reusable subroutine.', example: 'CALL PrintLine(5)' },
+        { syntax: 'FUNCTION ... RETURNS ... / RETURN', insertCode: 'FUNCTION ', def: 'Subroutine returning a value.', example: 'RETURN Total' }
+      ]}
     ];
-
-    const DEFAULT_PALETTE_WIDTH = 260;
-    const DEFAULT_RIGHT_WIDTH = 400;
-    const MIN_PALETTE_WIDTH = 110;
-    const MIN_RIGHT_WIDTH = 135;
-    const MIN_SPLIT_HEIGHT = 85;
-
-    const SETTINGS_STORAGE_KEY = 'nepal_pseudo_settings_v1';
-    const CODE_STORAGE_KEY = 'nepal_pseudo_code_v1';
-
-    function saveCode(val) { try { localStorage.setItem(CODE_STORAGE_KEY, val); } catch (e) {} }
-    function loadSavedCode() { try { return localStorage.getItem(CODE_STORAGE_KEY); } catch (e) { return null; } }
-
-    const state = {
-      mode: 'block',
-      focus: false,
-      paletteOpen: true,
-      inspectorsOpen: true,
-      catalogOpen: false,
-      declarationsRequired: false,
-      speed: 320,
-      activeTab: 'tabMemory',
-      sizes: {
-        paletteWidth: DEFAULT_PALETTE_WIDTH,
-        rightDockWidth: DEFAULT_RIGHT_WIDTH,
-        inspectorSplitRatio: 0.5,
-        consoleHeight: 225,
-        consoleFocusWidth: '44%',
-        displayScale: 1
-      },
-      running: false,
-      paused: false,
-      skipToIO: false,
-      executionId: 0,
-      pc: 0,
-      lines: [],
-      program: null,
-      memory: {},
-      arrays: {},
-      files: {},
-      loopStack: [],
-      caseStack: [],
-      callStack: [],
-      traceHistory: [],
-      pendingInputResolver: null,
-      errorLineIdx: -1,
-      execLineIdx: -1
-    };
-
-    const $ = id => document.getElementById(id);
-    const mobileBackdrop = $('mobileBackdrop');
-    const codeTextarea = $('codeTextarea');
-    const lineNumbers = $('lineNumbers');
-    const manualLineOverlay = $('manualLineOverlay');
-    const textEditorWrap = $('textEditorWrap');
-    const blockEditorWrap = $('blockEditorWrap');
-    const logicStack = $('logicStack');
-    const blockPalette = $('blockPalette');
-    const paletteResizer = $('paletteResizer');
-    const rightDock = $('rightDock');
-    const rightDockResizer = $('rightDockResizer');
-    const inspectorSection = $('inspectorSection');
-    const rightSplitResizer = $('rightSplitResizer');
-    const catalogSection = $('catalogSection');
-    const catalogBody = $('catalogBody');
-    const catalogSearch = $('catalogSearch');
-    const btnToggleLeftPanel = $('btnToggleLeftPanel');
-    const btnToggleRightPanel = $('btnToggleRightPanel');
-    const btnToggleCatalog = $('btnToggleCatalog');
-    const btnCollapsePalette = $('btnCollapsePalette');
-    const btnCollapseInspectors = $('btnCollapseInspectors');
-    const btnCollapseCatalog = $('btnCollapseCatalog');
-    const btnMobileAddBlock = $('btnMobileAddBlock');
-    const fileMenuDropdown = $('fileMenuDropdown');
-    const fileMenuContent = $('fileMenuContent');
-    const btnFileMenu = $('btnFileMenu');
-    const btnImport = $('btnImport');
-    const fileImporter = $('fileImporter');
-    const btnExportTxt = $('btnExportTxt');
-    const btnExportMd = $('btnExportMd');
-    const presetDropdown = $('presetDropdown');
-    const btnPresetMenu = $('btnPresetMenu');
-    const presetBtnLabel = $('presetBtnLabel');
-    const presetMenuContent = $('presetMenuContent');
-    const btnSwitchBlocks = $('btnSwitchBlocks');
-    const btnSwitchText = $('btnSwitchText');
-    const btnFormatCode = $('btnFormatCode');
-    const btnRun = $('btnRun');
-    const btnStep = $('btnStep');
-    const btnSkipIO = $('btnSkipIO');
-    const btnResetConsole = $('btnResetConsole');
-    const btnUndo = $('btnUndo');
-    const btnClearCode = $('btnClearCode');
-    const btnFocus = $('btnFocus');
-    const chkDeclarations = $('chkDeclarations');
-    const speedSlider = $('speedSlider');
-    const centerWorkspace = $('centerWorkspace');
-    const consoleResizer = $('consoleResizer');
-    const consolePanel = $('consolePanel');
-    const consoleOutput = $('consoleOutput');
-    const consoleInput = $('consoleInput');
-    const btnSubmitInput = $('btnSubmitInput');
-    const runStatusBadge = $('runStatusBadge');
-    const btnSampleInput = $('btnSampleInput');
-    const memoryTableBody = $('memoryTableBody');
-    const arraysContainer = $('arraysContainer');
-    const traceTableBody = $('traceTableBody');
-    const traceWrap = $('traceWrap');
-    const pythonCodeView = $('pythonCodeView');
-    const flowchartSvg = $('flowchartSvg');
 
     const CODE_PRESETS = [
       { id: 'blank', name: 'Blank canvas', code: '' },
+      { id: 'stress', name: 'Full Stress Test', code: DEFAULT_CODE },
       { id: 'linear_search', name: 'Linear Search', code: `DECLARE Names : ARRAY[1:5] OF STRING\nDECLARE Target : STRING\nDECLARE Index : INTEGER\nDECLARE Found : BOOLEAN\nNames[1] <- "Ali"\nNames[2] <- "Sara"\nNames[3] <- "Omar"\nNames[4] <- "Lina"\nNames[5] <- "Zaid"\nOUTPUT "Enter name to search: "\nINPUT Target\nFound <- FALSE\nIndex <- 1\nWHILE Index <= 5 AND Found = FALSE DO\n  IF Names[Index] = Target THEN\n    Found <- TRUE\n  ELSE\n    Index <- Index + 1\n  ENDIF\nENDWHILE\nIF Found = TRUE THEN\n  OUTPUT Target, " found at position ", Index\nELSE\n  OUTPUT Target, " not found"\nENDIF` },
       { id: 'count_1_10', name: 'Print 1 to 10', code: `Count <- 1\nWHILE Count <= 10 DO\n  OUTPUT Count\n  Count <- Count + 1\nENDWHILE` },
       { id: 'bubble_sort', name: 'Bubble Sort', code: `DECLARE Nums : ARRAY[1:5] OF INTEGER\nDECLARE i, j, Temp : INTEGER\nNums[1] <- 42\nNums[2] <- 15\nNums[3] <- 88\nNums[4] <- 7\nNums[5] <- 23\nFOR i <- 1 TO 4 STEP 1\n  FOR j <- 1 TO 5 - i STEP 1\n    IF Nums[j] > Nums[j + 1] THEN\n      Temp <- Nums[j]\n      Nums[j] <- Nums[j + 1]\n      Nums[j + 1] <- Temp\n    ENDIF\n  NEXT j\nNEXT i\nFOR i <- 1 TO 5 STEP 1\n  OUTPUT Nums[i]\nNEXT i` },
@@ -2011,6 +1720,35 @@ CLOSEFILE "report.txt"`;
       { id: 'case_menu', name: 'CASE Menu', code: `DECLARE Choice : INTEGER\nDECLARE A, B, Result : REAL\nINPUT A\nINPUT B\nINPUT Choice\nCASE OF Choice\n  1 :\n    Result <- A + B\n  2 :\n    Result <- A - B\n  OTHERWISE :\n    Result <- 0\nENDCASE\nOUTPUT Result` },
       { id: 'func_sum_squares', name: 'Function: Sum of Squares', code: `DECLARE N, Ans : INTEGER\nFUNCTION SumSquares(Limit) RETURNS INTEGER\n  DECLARE k, Sum : INTEGER\n  Sum <- 0\n  FOR k <- 1 TO Limit STEP 1\n    Sum <- Sum + k * k\n  NEXT k\n  RETURN Sum\nENDFUNCTION\nINPUT N\nAns <- SumSquares(N)\nOUTPUT Ans` }
     ];
+
+    const DEFAULT_PALETTE_WIDTH = 260, DEFAULT_RIGHT_WIDTH = 400, MIN_PALETTE_WIDTH = 110, MIN_RIGHT_WIDTH = 135, MIN_SPLIT_HEIGHT = 85;
+    const SETTINGS_STORAGE_KEY = 'nepal_pseudo_settings_v1', CODE_STORAGE_KEY = 'nepal_pseudo_code_v1';
+    function saveCode(val) { try { localStorage.setItem(CODE_STORAGE_KEY, val); } catch (e) {} }
+    function loadSavedCode() { try { return localStorage.getItem(CODE_STORAGE_KEY); } catch (e) { return null; } }
+
+    const state = {
+      mode: 'block', focus: false, paletteOpen: true, inspectorsOpen: true, catalogOpen: false,
+      declarationsRequired: false, speed: 320, activeTab: 'tabMemory',
+      sizes: { paletteWidth: DEFAULT_PALETTE_WIDTH, rightDockWidth: DEFAULT_RIGHT_WIDTH, inspectorSplitRatio: 0.5, consoleHeight: 225, consoleFocusWidth: '44%', displayScale: 1 },
+      running: false, paused: false, skipToIO: false, executionId: 0, pc: 0, lines: [], program: null,
+      memory: {}, arrays: {}, files: {}, loopStack: [], caseStack: [], callStack: [], traceHistory: [],
+      pendingInputResolver: null, errorLineIdx: -1, execLineIdx: -1
+    };
+
+    const $ = id => document.getElementById(id);
+    const mobileBackdrop = $('mobileBackdrop'), codeTextarea = $('codeTextarea'), lineNumbers = $('lineNumbers'), manualLineOverlay = $('manualLineOverlay');
+    const textEditorWrap = $('textEditorWrap'), blockEditorWrap = $('blockEditorWrap'), logicStack = $('logicStack');
+    const blockPalette = $('blockPalette'), paletteResizer = $('paletteResizer'), rightDock = $('rightDock'), rightDockResizer = $('rightDockResizer');
+    const inspectorSection = $('inspectorSection'), rightSplitResizer = $('rightSplitResizer'), catalogSection = $('catalogSection'), catalogBody = $('catalogBody'), catalogSearch = $('catalogSearch');
+    const btnToggleLeftPanel = $('btnToggleLeftPanel'), btnToggleRightPanel = $('btnToggleRightPanel'), btnToggleCatalog = $('btnToggleCatalog');
+    const btnCollapsePalette = $('btnCollapsePalette'), btnCollapseInspectors = $('btnCollapseInspectors'), btnCollapseCatalog = $('btnCollapseCatalog'), btnMobileAddBlock = $('btnMobileAddBlock');
+    const fileMenuDropdown = $('fileMenuDropdown'), fileMenuContent = $('fileMenuContent'), btnFileMenu = $('btnFileMenu'), btnImport = $('btnImport'), fileImporter = $('fileImporter'), btnExportTxt = $('btnExportTxt'), btnExportMd = $('btnExportMd');
+    const presetDropdown = $('presetDropdown'), btnPresetMenu = $('btnPresetMenu'), presetBtnLabel = $('presetBtnLabel'), presetMenuContent = $('presetMenuContent');
+    const btnSwitchBlocks = $('btnSwitchBlocks'), btnSwitchText = $('btnSwitchText'), btnFormatCode = $('btnFormatCode');
+    const btnRun = $('btnRun'), btnStep = $('btnStep'), btnSkipIO = $('btnSkipIO'), btnResetConsole = $('btnResetConsole'), btnUndo = $('btnUndo'), btnClearCode = $('btnClearCode'), btnFocus = $('btnFocus');
+    const chkDeclarations = $('chkDeclarations'), speedSlider = $('speedSlider'), centerWorkspace = $('centerWorkspace'), consoleResizer = $('consoleResizer'), consolePanel = $('consolePanel');
+    const consoleOutput = $('consoleOutput'), consoleInput = $('consoleInput'), btnSubmitInput = $('btnSubmitInput'), runStatusBadge = $('runStatusBadge'), btnSampleInput = $('btnSampleInput');
+    const memoryTableBody = $('memoryTableBody'), arraysContainer = $('arraysContainer'), traceTableBody = $('traceTableBody'), traceWrap = $('traceWrap'), pythonCodeView = $('pythonCodeView'), flowchartSvg = $('flowchartSvg');
 
     const undoState = { stack: [], current: '', lastInputAt: 0, restoring: false };
     function pushUndoSnapshot(newVal, isTyping = false) {
@@ -2029,16 +1767,10 @@ CLOSEFILE "report.txt"`;
       if (flowEd.open && flowEd.undoStack.length > 0) { flowEd.undo(); return; }
       if (undoState.stack.length === 0) return;
       const prev = undoState.stack.pop();
-      undoState.restoring = true;
-      undoState.current = prev;
-      clearErrorHighlight();
-      codeTextarea.value = prev;
-      saveCode(prev);
-      updateLineNumbers();
-      renderTextToBlocks(prev);
-      syncCodeToInspectors();
-      btnUndo.disabled = undoState.stack.length === 0;
-      undoState.restoring = false;
+      undoState.restoring = true; undoState.current = prev;
+      clearErrorHighlight(); codeTextarea.value = prev; saveCode(prev);
+      updateLineNumbers(); renderTextToBlocks(prev); syncCodeToInspectors();
+      btnUndo.disabled = undoState.stack.length === 0; undoState.restoring = false;
     }
     btnUndo.addEventListener('click', performUndo);
     window.addEventListener('keydown', (e) => {
@@ -2078,36 +1810,20 @@ CLOSEFILE "report.txt"`;
       document.documentElement.style.setProperty('--display-scale', String(state.sizes.displayScale));
       const lh = getLineH();
       document.documentElement.style.setProperty('--code-line', `${lh}px`);
-      codeTextarea.style.lineHeight = `${lh}px`;
-      lineNumbers.style.lineHeight = `${lh}px`;
-      manualLineOverlay.style.height = `${lh}px`;
-      $('btnZoomOut').disabled = state.sizes.displayScale <= 0.8;
-      $('btnZoomIn').disabled = state.sizes.displayScale >= 1.5;
+      codeTextarea.style.lineHeight = `${lh}px`; lineNumbers.style.lineHeight = `${lh}px`; manualLineOverlay.style.height = `${lh}px`;
+      $('btnZoomOut').disabled = state.sizes.displayScale <= 0.8; $('btnZoomIn').disabled = state.sizes.displayScale >= 1.5;
       if (typeof syncManualOverlayPosition === 'function') syncManualOverlayPosition();
       if (flowEd.open) flowEd.render();
     }
-
-    function changeDisplayScale(delta) {
-      state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(((state.sizes.displayScale || 1) + delta).toFixed(2))));
-      applyDisplayScale();
-      saveSettings();
-    }
+    function changeDisplayScale(delta) { state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(((state.sizes.displayScale || 1) + delta).toFixed(2)))); applyDisplayScale(); saveSettings(); }
     $('btnZoomOut').addEventListener('click', () => changeDisplayScale(-0.1));
     $('btnZoomIn').addEventListener('click', () => changeDisplayScale(0.1));
 
     function applySavedSizes() {
       applyDisplayScale();
-      if (!isMobileView()) {
-        blockPalette.style.width = `${state.sizes.paletteWidth || DEFAULT_PALETTE_WIDTH}px`;
-        rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`;
-      }
-      if (isFocusHorizontal()) {
-        consolePanel.style.width = state.sizes.consoleFocusWidth || '44%';
-        consolePanel.style.height = '100%';
-      } else {
-        consolePanel.style.width = '';
-        consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`;
-      }
+      if (!isMobileView()) { blockPalette.style.width = `${state.sizes.paletteWidth || DEFAULT_PALETTE_WIDTH}px`; rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`; }
+      if (isFocusHorizontal()) { consolePanel.style.width = state.sizes.consoleFocusWidth || '44%'; consolePanel.style.height = '100%'; }
+      else { consolePanel.style.width = ''; consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`; }
     }
 
     function loadSettings() {
@@ -2122,8 +1838,13 @@ CLOSEFILE "report.txt"`;
         if (typeof saved.focus === 'boolean') state.focus = isMobileView() ? false : saved.focus;
         if (typeof saved.declarationsRequired === 'boolean') state.declarationsRequired = saved.declarationsRequired;
         if (typeof saved.speed === 'number') state.speed = Math.max(10, Math.min(600, saved.speed));
-        if (typeof saved.activeTab === 'string') state.activeTab = saved.activeTab;
+        if (typeof saved.activeTab === 'string' && $(saved.activeTab)) state.activeTab = saved.activeTab;
         if (saved.sizes && typeof saved.sizes === 'object') state.sizes = { ...state.sizes, ...saved.sizes };
+        chkDeclarations.checked = state.declarationsRequired;
+        speedSlider.value = state.speed;
+        document.querySelectorAll('.tab-btn, .tab-content').forEach(x => x.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-tab="${state.activeTab}"]`)?.classList.add('active');
+        $(state.activeTab)?.classList.add('active');
         return true;
       } catch (e) { return false; }
     }
@@ -2140,60 +1861,39 @@ CLOSEFILE "report.txt"`;
         updateMobileBackdrop();
         return;
       }
-      blockPalette.classList.toggle('collapsed', !state.paletteOpen);
-      paletteResizer.classList.toggle('hidden', !state.paletteOpen);
+      blockPalette.classList.toggle('collapsed', !state.paletteOpen); paletteResizer.classList.toggle('hidden', !state.paletteOpen);
       btnToggleLeftPanel.classList.toggle('active-toggle', state.paletteOpen);
-
       if (isMobileView() && state.paletteOpen && (state.inspectorsOpen || state.catalogOpen)) state.paletteOpen = false;
       const rightOpen = state.inspectorsOpen || state.catalogOpen;
-      rightDock.classList.toggle('collapsed', !rightOpen);
-      rightDockResizer.classList.toggle('hidden', !rightOpen);
-      inspectorSection.classList.toggle('collapsed', !state.inspectorsOpen);
-      catalogSection.classList.toggle('collapsed', !state.catalogOpen);
-      btnToggleRightPanel.classList.toggle('active-toggle', state.inspectorsOpen);
-      btnToggleCatalog.classList.toggle('active-toggle', state.catalogOpen);
-
+      rightDock.classList.toggle('collapsed', !rightOpen); rightDockResizer.classList.toggle('hidden', !rightOpen);
+      inspectorSection.classList.toggle('collapsed', !state.inspectorsOpen); catalogSection.classList.toggle('collapsed', !state.catalogOpen);
+      btnToggleRightPanel.classList.toggle('active-toggle', state.inspectorsOpen); btnToggleCatalog.classList.toggle('active-toggle', state.catalogOpen);
       const bothOpen = state.inspectorsOpen && state.catalogOpen;
       rightSplitResizer.classList.toggle('hidden', !bothOpen);
       if (bothOpen) {
         if (resetSplit) state.sizes.inspectorSplitRatio = 0.5;
         inspectorSection.style.flex = `0 0 ${Math.max(15, Math.min(85, (state.sizes.inspectorSplitRatio || 0.5) * 100))}%`;
         catalogSection.style.flex = '1 1 auto';
-      } else {
-        inspectorSection.style.flex = '1 1 auto';
-        catalogSection.style.flex = '1 1 auto';
-      }
+      } else { inspectorSection.style.flex = '1 1 auto'; catalogSection.style.flex = '1 1 auto'; }
       updateMobileBackdrop();
     }
 
     function setPaletteOpen(open) {
-      if (flowEd.open) {
-        if (open && isMobileView()) flowEd.rightOpen = false;
-        flowEd.leftOpen = open;
-        syncPanelLayout();
-        return;
-      }
+      if (flowEd.open) { if (open && isMobileView()) flowEd.rightOpen = false; flowEd.leftOpen = open; syncPanelLayout(); return; }
       if (open && state.focus) setFocusMode(false);
       if (open && isMobileView()) { state.inspectorsOpen = false; state.catalogOpen = false; }
       state.paletteOpen = open;
       if (open && !isMobileView()) blockPalette.style.width = `${state.sizes.paletteWidth || DEFAULT_PALETTE_WIDTH}px`;
-      syncPanelLayout();
-      saveSettings();
+      syncPanelLayout(); saveSettings();
     }
     function setInspectorsOpen(open) {
-      if (flowEd.open) {
-        if (open && isMobileView()) flowEd.leftOpen = false;
-        flowEd.rightOpen = open;
-        syncPanelLayout();
-        return;
-      }
+      if (flowEd.open) { if (open && isMobileView()) flowEd.leftOpen = false; flowEd.rightOpen = open; syncPanelLayout(); return; }
       if (open && state.focus) setFocusMode(false);
       const wasOpen = state.inspectorsOpen, rightWasClosed = !state.inspectorsOpen && !state.catalogOpen;
       if (open && isMobileView()) state.paletteOpen = false;
       state.inspectorsOpen = open;
       if (open && rightWasClosed && !isMobileView()) rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`;
-      syncPanelLayout(open && !wasOpen && state.catalogOpen);
-      saveSettings();
+      syncPanelLayout(open && !wasOpen && state.catalogOpen); saveSettings();
     }
     function setCatalogOpen(open) {
       if (flowEd.open) flowEd.close();
@@ -2202,8 +1902,7 @@ CLOSEFILE "report.txt"`;
       if (open && isMobileView()) state.paletteOpen = false;
       state.catalogOpen = open;
       if (open && rightWasClosed && !isMobileView()) rightDock.style.width = `${state.sizes.rightDockWidth || DEFAULT_RIGHT_WIDTH}px`;
-      syncPanelLayout(open && !wasOpen && state.inspectorsOpen);
-      saveSettings();
+      syncPanelLayout(open && !wasOpen && state.inspectorsOpen); saveSettings();
     }
 
     btnToggleLeftPanel.addEventListener('click', () => setPaletteOpen(flowEd.open ? !flowEd.leftOpen : !state.paletteOpen));
@@ -2223,44 +1922,28 @@ CLOSEFILE "report.txt"`;
 
     function makeColResizer(resizerEl, panelEl, isLeft, minW, onCollapse) {
       function start(e) {
-        e.preventDefault();
-        resizerEl.classList.add('dragging');
-        panelEl.classList.add('no-transition');
-        document.body.style.userSelect = 'none';
+        e.preventDefault(); resizerEl.classList.add('dragging'); panelEl.classList.add('no-transition'); document.body.style.userSelect = 'none';
         const sx = e.type.includes('touch') ? e.touches[0].clientX : e.clientX, sw = panelEl.offsetWidth;
         let done = false;
         function move(ev) {
           if (done) return;
           const cx = ev.type.includes('touch') ? ev.touches[0].clientX : ev.clientX;
           const nw = isLeft ? sw + (cx - sx) : sw + (sx - cx);
-          if (nw <= minW) {
-            done = true;
-            panelEl.classList.remove('no-transition');
-            onCollapse();
-            stop();
-            return;
-          }
+          if (nw <= minW) { done = true; panelEl.classList.remove('no-transition'); onCollapse(); stop(); return; }
           panelEl.style.width = `${Math.min(window.innerWidth * 0.5, nw)}px`;
         }
         function stop() {
-          resizerEl.classList.remove('dragging');
-          panelEl.classList.remove('no-transition');
-          document.body.style.userSelect = '';
+          resizerEl.classList.remove('dragging'); panelEl.classList.remove('no-transition'); document.body.style.userSelect = '';
           if (panelEl === blockPalette && state.paletteOpen) state.sizes.paletteWidth = panelEl.offsetWidth;
           if (panelEl === rightDock && (state.inspectorsOpen || state.catalogOpen)) state.sizes.rightDockWidth = panelEl.offsetWidth;
           saveSettings();
-          window.removeEventListener('mousemove', move);
-          window.removeEventListener('mouseup', stop);
-          window.removeEventListener('touchmove', move);
-          window.removeEventListener('touchend', stop);
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
         }
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', stop);
-        window.addEventListener('touchmove', move, { passive: false });
-        window.addEventListener('touchend', stop);
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
       }
-      resizerEl.addEventListener('mousedown', start);
-      resizerEl.addEventListener('touchstart', start, { passive: false });
+      resizerEl.addEventListener('mousedown', start); resizerEl.addEventListener('touchstart', start, { passive: false });
     }
     makeColResizer(paletteResizer, blockPalette, true, MIN_PALETTE_WIDTH, () => setPaletteOpen(false));
     makeColResizer(rightDockResizer, rightDock, false, MIN_RIGHT_WIDTH, () => { state.inspectorsOpen = state.catalogOpen = false; syncPanelLayout(); });
@@ -2269,101 +1952,90 @@ CLOSEFILE "report.txt"`;
 
     (function attachRightSplit() {
       function start(e) {
-        e.preventDefault();
-        rightSplitResizer.classList.add('dragging');
-        document.body.style.userSelect = 'none';
+        e.preventDefault(); rightSplitResizer.classList.add('dragging'); document.body.style.userSelect = 'none';
         const sy = e.type.includes('touch') ? e.touches[0].clientY : e.clientY, sh = inspectorSection.offsetHeight, dh = rightDock.clientHeight;
         function move(ev) {
-          const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY;
-          const nh = sh + (cy - sy);
+          const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY, nh = sh + (cy - sy);
           if (nh <= MIN_SPLIT_HEIGHT) { setInspectorsOpen(false); stop(); return; }
           if (dh - nh - 7 <= MIN_SPLIT_HEIGHT) { setCatalogOpen(false); stop(); return; }
           const r = Math.max(0.15, Math.min(0.85, nh / Math.max(1, dh)));
-          state.sizes.inspectorSplitRatio = r;
-          inspectorSection.style.flex = `0 0 ${r * 100}%`;
+          state.sizes.inspectorSplitRatio = r; inspectorSection.style.flex = `0 0 ${r * 100}%`;
         }
         function stop() {
-          rightSplitResizer.classList.remove('dragging');
-          saveSettings();
-          document.body.style.userSelect = '';
-          window.removeEventListener('mousemove', move);
-          window.removeEventListener('mouseup', stop);
-          window.removeEventListener('touchmove', move);
-          window.removeEventListener('touchend', stop);
+          rightSplitResizer.classList.remove('dragging'); saveSettings(); document.body.style.userSelect = '';
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
         }
-        window.addEventListener('mousemove', move);
-        window.addEventListener('mouseup', stop);
-        window.addEventListener('touchmove', move, { passive: false });
-        window.addEventListener('touchend', stop);
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
       }
-      rightSplitResizer.addEventListener('mousedown', start);
-      rightSplitResizer.addEventListener('touchstart', start, { passive: false });
+      rightSplitResizer.addEventListener('mousedown', start); rightSplitResizer.addEventListener('touchstart', start, { passive: false });
     })();
 
     function isFocusHorizontal() { return state.focus && !isMobileView(); }
     function startConsoleResize(e) {
-      e.preventDefault();
-      consoleResizer.classList.add('dragging');
-      consolePanel.classList.add('no-transition');
-      document.body.style.userSelect = 'none';
+      e.preventDefault(); consoleResizer.classList.add('dragging'); consolePanel.classList.add('no-transition'); document.body.style.userSelect = 'none';
       const isT = e.type.includes('touch'), sy = isT ? e.touches[0].clientY : e.clientY, sx = isT ? e.touches[0].clientX : e.clientX, sh = consolePanel.offsetHeight, sw = consolePanel.offsetWidth;
       function move(ev) {
         const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY, cx = ev.type.includes('touch') ? ev.touches[0].clientX : ev.clientX;
-        if (isFocusHorizontal()) {
-          const nw = Math.max(180, Math.min(centerWorkspace.clientWidth - 190, sw + (sx - cx)));
-          consolePanel.style.width = `${nw}px`;
-          state.sizes.consoleFocusWidth = `${nw}px`;
-        } else {
-          const nh = Math.max(75, Math.min(centerWorkspace.clientHeight * 0.82, sh + (sy - cy)));
-          consolePanel.style.height = `${nh}px`;
-          state.sizes.consoleHeight = nh;
-        }
+        if (isFocusHorizontal()) { const nw = Math.max(180, Math.min(centerWorkspace.clientWidth - 190, sw + (sx - cx))); consolePanel.style.width = `${nw}px`; state.sizes.consoleFocusWidth = `${nw}px`; }
+        else { const nh = Math.max(75, Math.min(centerWorkspace.clientHeight * 0.82, sh + (sy - cy))); consolePanel.style.height = `${nh}px`; state.sizes.consoleHeight = nh; }
       }
       function stop() {
-        consoleResizer.classList.remove('dragging');
-        consolePanel.classList.remove('no-transition');
-        saveSettings();
-        document.body.style.userSelect = '';
-        window.removeEventListener('mousemove', move);
-        window.removeEventListener('mouseup', stop);
-        window.removeEventListener('touchmove', move);
-        window.removeEventListener('touchend', stop);
+        consoleResizer.classList.remove('dragging'); consolePanel.classList.remove('no-transition'); saveSettings(); document.body.style.userSelect = '';
+        window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+        window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
       }
-      window.addEventListener('mousemove', move);
-      window.addEventListener('mouseup', stop);
-      window.addEventListener('touchmove', move, { passive: false });
-      window.addEventListener('touchend', stop);
+      window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+      window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
     }
-    consoleResizer.addEventListener('mousedown', startConsoleResize);
-    consoleResizer.addEventListener('touchstart', startConsoleResize, { passive: false });
+    consoleResizer.addEventListener('mousedown', startConsoleResize); consoleResizer.addEventListener('touchstart', startConsoleResize, { passive: false });
+
+    // Resizable console inside Fullscreen Flowchart Editor
+    const flowConsoleResizer = $('flowConsoleResizer');
+    if (flowConsoleResizer) {
+      function startFlowConsoleResize(e) {
+        e.preventDefault(); flowConsoleResizer.classList.add('dragging'); consolePanel.classList.add('no-transition'); document.body.style.userSelect = 'none';
+        const isT = e.type.includes('touch'), sy = isT ? e.touches[0].clientY : e.clientY, sh = consolePanel.offsetHeight;
+        function move(ev) {
+          const cy = ev.type.includes('touch') ? ev.touches[0].clientY : ev.clientY;
+          const maxH = Math.max(200, ($('flowEditorOverlay')?.clientHeight || window.innerHeight) * 0.65);
+          const nh = Math.max(75, Math.min(maxH, sh + (sy - cy)));
+          consolePanel.style.height = `${nh}px`; state.sizes.consoleHeight = nh;
+        }
+        function stop() {
+          flowConsoleResizer.classList.remove('dragging'); consolePanel.classList.remove('no-transition'); saveSettings(); document.body.style.userSelect = '';
+          window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', stop);
+          window.removeEventListener('touchmove', move); window.removeEventListener('touchend', stop);
+        }
+        window.addEventListener('mousemove', move); window.addEventListener('mouseup', stop);
+        window.addEventListener('touchmove', move, { passive: false }); window.addEventListener('touchend', stop);
+      }
+      flowConsoleResizer.addEventListener('mousedown', startFlowConsoleResize);
+      flowConsoleResizer.addEventListener('touchstart', startFlowConsoleResize, { passive: false });
+    }
+
     $('btnConsoleExpand').onclick = () => {
-      if (isFocusHorizontal()) { consolePanel.style.width = '62%'; state.sizes.consoleFocusWidth = '62%'; }
-      else { const h = Math.round(centerWorkspace.clientHeight * 0.58); consolePanel.style.height = `${h}px`; state.sizes.consoleHeight = h; }
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '62%'; state.sizes.consoleFocusWidth = '62%'; }
+      else { const h = Math.round((flowEd.open ? $('flowEditorOverlay').clientHeight : centerWorkspace.clientHeight) * 0.56); consolePanel.style.height = `${h}px`; state.sizes.consoleHeight = h; }
       saveSettings();
     };
     $('btnConsoleShrink').onclick = () => {
-      if (isFocusHorizontal()) { consolePanel.style.width = '240px'; state.sizes.consoleFocusWidth = '240px'; }
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '240px'; state.sizes.consoleFocusWidth = '240px'; }
       else { consolePanel.style.height = '95px'; state.sizes.consoleHeight = 95; }
       saveSettings();
     };
     $('btnConsoleResetSize').onclick = () => {
-      if (isFocusHorizontal()) { consolePanel.style.width = '44%'; state.sizes.consoleFocusWidth = '44%'; }
+      if (isFocusHorizontal() && !flowEd.open) { consolePanel.style.width = '44%'; state.sizes.consoleFocusWidth = '44%'; }
       else { consolePanel.style.height = '225px'; state.sizes.consoleHeight = 225; }
       saveSettings();
     };
 
     function setFocusMode(enabled) {
       if (isMobileView()) enabled = false;
-      state.focus = enabled;
-      document.body.classList.toggle('focus-mode', state.focus);
-      btnFocus.classList.toggle('active-toggle', state.focus);
-      if (state.focus) {
-        consolePanel.style.width = state.sizes.consoleFocusWidth || '44%';
-        consolePanel.style.height = '100%';
-      } else {
-        consolePanel.style.width = '';
-        consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`;
-      }
+      state.focus = enabled; document.body.classList.toggle('focus-mode', state.focus); btnFocus.classList.toggle('active-toggle', state.focus);
+      if (state.focus) { consolePanel.style.width = state.sizes.consoleFocusWidth || '44%'; consolePanel.style.height = '100%'; }
+      else { consolePanel.style.width = ''; consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`; }
       saveSettings();
     }
     btnFocus.addEventListener('click', () => setFocusMode(!state.focus));
@@ -2467,7 +2139,7 @@ CLOSEFILE "report.txt"`;
         const myIndent = indent, inCase = stack[stack.length - 1] === 'CASE' || stack[stack.length - 1] === 'CASE_BRANCH';
         if (/^CASE\s+OF\b/i.test(upper)) { stack.push('CASE'); indent++; }
         else if (stack[stack.length - 1] === 'CASE' && isCaseBranchLine(line)) { if (!getCaseBranchBody(line)) { stack.push('CASE_BRANCH'); indent++; } }
-        else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(upper)) { if (!/^ELSE/i.test(upper)) st.push('IF'); indent++; }
+        else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(upper)) { if (!/^ELSE/i.test(upper)) stack.push('IF'); indent++; }
         else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(upper)) { stack.push('BLOCK'); indent++; }
         return { indent: myIndent, inCase };
       });
@@ -2721,7 +2393,7 @@ CLOSEFILE "report.txt"`;
         const em = logicStack.querySelector('.logic-stack-empty'); if (em) em.style.display = '';
         clearDragVisuals();
       }
-      window.addEventListener('pointermove', onMove, { passive: false }); window.addEventListener('pointerup', onEnd); window.addEventListener('pointercancel', onEnd);
+      window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', onEnd); window.addEventListener('pointercancel', onEnd);
     }
     function attachPointerDragForStackBlock(h, b) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder', '', b, e.clientX, e.clientY, reconstructLinesFromBlock(b)[0] || 'Block'); }); }
     function attachPointerDragForCaseChild(h, r) { h.addEventListener('pointerdown', e => { if (e.button !== 0 && e.pointerType === 'mouse') return; e.preventDefault(); startPointerDragSession('reorder-child', '', r, e.clientX, e.clientY, reconstructLineFromChildRow(r) || 'Statement'); }); }
@@ -2738,7 +2410,7 @@ CLOSEFILE "report.txt"`;
       if (state.mode === 'manual') {
         const ta = codeTextarea, val = ta.value, start = ta.selectionStart ?? val.length, p = val.slice(0, start), s = val.slice(start);
         ta.value = normalizePseudocode(p + (p && !p.endsWith('\n') ? '\n' : '') + code + (s && !s.startsWith('\n') ? '\n' : '') + s);
-        updateLineNumbers(); syncCodeToInspectors();
+        updateLineNumbers(); syncCodeToInspectors(); saveCode(ta.value);
         if (flowEd.open) flowEd.renderSideCode();
         return;
       }
@@ -2767,16 +2439,27 @@ CLOSEFILE "report.txt"`;
 
     function transpileExprToPython(expr) {
       const strs = [];
-      let s = expr.trim().replace(/(["'])(?:\\.|[^\\])*?\1/g, m => { strs.push(m); return `__STR_${strs.length - 1}__`; });
-      s = s.replace(/<>/g, '!=').replace(/(?<![<>=!])=(?!=)/g, '==').replace(/\bDIV\b/gi, '//').replace(/\bMOD\b/gi, '%').replace(/\bAND\b/gi, 'and').replace(/\bOR\b/gi, 'or').replace(/\bNOT\b/gi, 'not').replace(/\bTRUE\b/gi, 'True').replace(/\bFALSE\b/gi, 'False').replace(/\bLENGTH\s*\(/gi, 'len(').replace(/\bUCASE\s*\(([^)]+)\)/gi, 'str($1).upper()').replace(/\bLCASE\s*\(([^)]+)\)/gi, 'str($1).lower()').replace(/\bINT\s*\(/gi, 'int(').replace(/\bREAL\s*\(/gi, 'float(');
+      let s = String(expr || '').trim().replace(/(["'])(?:\\.|[^\\])*?\1/g, m => { strs.push(m); return `__STR_${strs.length - 1}__`; });
+      s = s.replace(/<>/g, '!=').replace(/(?<![<>=!])=(?!=)/g, '==').replace(/\bDIV\b/gi, '//').replace(/\bMOD\b/gi, '%')
+           .replace(/\bAND\b/gi, 'and').replace(/\bOR\b/gi, 'or').replace(/\bNOT\b/gi, 'not')
+           .replace(/\bTRUE\b/gi, 'True').replace(/\bFALSE\b/gi, 'False')
+           .replace(/\bLENGTH\s*\(/gi, 'len(').replace(/\bUCASE\s*\(([^)]+)\)/gi, 'str($1).upper()')
+           .replace(/\bLCASE\s*\(([^)]+)\)/gi, 'str($1).lower()').replace(/\bINT\s*\(/gi, 'int(')
+           .replace(/\bREAL\s*\(/gi, 'float(').replace(/\bROUND\s*\(/gi, 'round(')
+           .replace(/\bEOF\s*\(([^)]+)\)/gi, 'is_eof($1)').replace(/\s+&\s+/g, ' + str(').replace(/&/g, '+');
       return s.replace(/__STR_(\d+)__/g, (_, i) => strs[Number(i)]);
     }
+
     function convertPseudocodeToPython(pseudo) {
-      const py = ['# Python 3 Translation', ''], ctx = [], decls = {}; let ind = 0; const pad = () => '    '.repeat(ind);
+      const py = ['# Python 3 Translation', ''], ctx = [], decls = {}, caseVars = []; let ind = 0;
+      const pad = () => '    '.repeat(ind);
+      const fileVar = fn => 'f_' + fn.replace(/[^a-zA-Z0-9]/g, '_');
       pseudo.split('\n').forEach(r => {
         const l = r.trim(); if (!l) return; const u = l.toUpperCase();
         if (l.startsWith('//')) { py.push(`${pad()}# ${l.substring(2).trim()}`); return; }
         if (/^DECLARE\s+/i.test(l)) {
+          const a2 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\s*,\s*(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
+          if (a2) { const def = /INTEGER|REAL/i.test(a2[6]) ? '0' : (/BOOLEAN/i.test(a2[6]) ? 'False' : '""'); py.push(`${pad()}${a2[1]} = {(${a2[2]}..${a2[3]}, ${a2[4]}..${a2[5]}): ${def}}`); return; }
           const a1 = l.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
           if (a1) { const def = /INTEGER|REAL/i.test(a1[4]) ? '0' : (/BOOLEAN/i.test(a1[4]) ? 'False' : '""'); py.push(`${pad()}${a1[1]} = {i: ${def} for i in range(${a1[2]}, ${Number(a1[3]) + 1})}`); return; }
           const d = l.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i);
@@ -2789,6 +2472,25 @@ CLOSEFILE "report.txt"`;
         if (/^ELSEIF\s+(.+?)\s+THEN$/i.test(l)) { ind = Math.max(0, ind - 1); py.push(`${pad()}elif ${transpileExprToPython(l.match(/^ELSEIF\s+(.+?)\s+THEN$/i)[1])}:`); ind++; return; }
         if (/^ELSE$/i.test(u)) { ind = Math.max(0, ind - 1); py.push(`${pad()}else:`); ind++; return; }
         if (/^ENDIF$/i.test(u)) { if (ctx[ctx.length - 1] === 'IF') ctx.pop(); ind = Math.max(0, ind - 1); return; }
+        if (/^CASE\s+OF\s+(.+)$/i.test(l)) { caseVars.push({ expr: transpileExprToPython(l.match(/^CASE\s+OF\s+(.+)$/i)[1]), first: true, inBranch: false }); ctx.push('CASE'); return; }
+        if (/^ENDCASE$/i.test(u)) { const cb = caseVars.pop(); if (cb?.inBranch) ind = Math.max(0, ind - 1); if (ctx[ctx.length - 1] === 'CASE') ctx.pop(); return; }
+        if (ctx[ctx.length - 1] === 'CASE' && isCaseBranchLine(l)) {
+          const cb = caseVars[caseVars.length - 1], sp = splitCaseBranch(l);
+          if (cb && sp) {
+            if (cb.inBranch) ind = Math.max(0, ind - 1);
+            if (sp.label.toUpperCase() === 'OTHERWISE') py.push(`${pad()}else:`);
+            else {
+              const conds = splitCommaQuotes(sp.label).map(part => {
+                const rm = part.match(/^(.+?)\s+TO\s+(.+)$/i);
+                return rm ? `${transpileExprToPython(rm[1])} <= ${cb.expr} <= ${transpileExprToPython(rm[2])}` : `${cb.expr} == ${transpileExprToPython(part)}`;
+              }).join(' or ');
+              py.push(`${pad()}${cb.first ? 'if' : 'elif'} ${conds}:`);
+            }
+            cb.first = false; ind++; cb.inBranch = true;
+            if (sp.body) py.push(`${pad()}${convertPseudocodeToPython(sp.body).split('\n').slice(2).join(' ')}`);
+            return;
+          }
+        }
         if (/^FOR\s+/i.test(l)) { const m = l.match(/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i); if (m) { const st = m[4] ? transpileExprToPython(m[4]) : '1'; py.push(`${pad()}for ${m[1]} in range(${transpileExprToPython(m[2])}, ${transpileExprToPython(m[3])} ${st.startsWith('-') ? '- 1' : '+ 1'}, ${st}):`); ctx.push('FOR'); ind++; return; } }
         if (/^NEXT\b/i.test(u)) { if (ctx[ctx.length - 1] === 'FOR') ctx.pop(); ind = Math.max(0, ind - 1); return; }
         if (/^WHILE\s+(.+?)\s+DO$/i.test(l)) { py.push(`${pad()}while ${transpileExprToPython(l.match(/^WHILE\s+(.+?)\s+DO$/i)[1])}:`); ctx.push('WHILE'); ind++; return; }
@@ -2799,6 +2501,10 @@ CLOSEFILE "report.txt"`;
         if (/^(ENDPROCEDURE|ENDFUNCTION)$/i.test(u)) { if (ctx[ctx.length - 1] === 'SUB') ctx.pop(); ind = Math.max(0, ind - 1); return; }
         if (/^CALL\s+/i.test(l)) { py.push(`${pad()}${l.substring(5).trim()}`); return; }
         if (/^RETURN\s+/i.test(l)) { py.push(`${pad()}return ${transpileExprToPython(l.substring(7))}`); return; }
+        if (/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i.test(l)) { const m = l.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i); const mode = m[2].toUpperCase() === 'WRITE' ? 'w' : m[2].toUpperCase() === 'APPEND' ? 'a' : 'r'; py.push(`${pad()}${fileVar(m[1])} = open(${m[1]}, "${mode}")`); return; }
+        if (/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i.test(l)) { const m = l.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i); py.push(`${pad()}${fileVar(m[1])}.write(str(${transpileExprToPython(m[2])}) + "\\n")`); return; }
+        if (/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i.test(l)) { const m = l.match(/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i); py.push(`${pad()}${m[2]} = ${fileVar(m[1])}.readline().rstrip("\\n")`); return; }
+        if (/^CLOSEFILE\s+(.+)$/i.test(l)) { const fn = l.match(/^CLOSEFILE\s+(.+)$/i)[1]; py.push(`${pad()}${fileVar(fn)}.close()`); return; }
         if (l.includes('<-') || l.includes('<--')) { const tok = l.includes('<--') ? '<--' : '<-', [lh, rh] = l.split(tok); py.push(`${pad()}${lh.trim()} = ${transpileExprToPython(rh)}`); return; }
         py.push(`${pad()}${transpileExprToPython(l)}`);
       });
@@ -2807,7 +2513,7 @@ CLOSEFILE "report.txt"`;
     $('btnCopyPython').addEventListener('click', () => navigator.clipboard?.writeText(pythonCodeView.textContent));
 
     function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-        const _flowMeasureCanvas = document.createElement('canvas');
+    const _flowMeasureCanvas = document.createElement('canvas');
     const _flowMeasureCtx = _flowMeasureCanvas.getContext('2d');
     const fById = id => document.getElementById(id);
 
@@ -2928,13 +2634,14 @@ CLOSEFILE "report.txt"`;
               ni = noR.nextIdx; y = Math.max(yesR.endY, noR.endY) + 20; maxW = Math.max(maxW, (noX-cx)+noR.width);
             } else { noEx = [{ id: dec.id, dir: 'right', label: 'No' }]; y = yesR.endY + 20; }
             if (ni < items.length && /^ENDIF$/i.test(items[ni].t.trim())) ni++;
-            exits = [...(yesR.entry ? yesR.exits : [{ id: dec.id, dir: 'bottom', label: 'Yes' }]), ...noEx]; i = ni; continue;
+            exits = [...(yesR.entry ? yesR.exits : [{ id: dec.id, dir: 'bottom', label: 'Yes' }]), ...noEx];
+            i = Math.max(i + 1, ni); continue;
           }
           if (/^WHILE\s+(.+?)\s+DO$/i.test(t)) {
             const dec = addNode('decision', t.match(/^WHILE\s+(.+?)\s+DO$/i)[1] + '?', cx, y, lineIdx); linkPrev(dec);
             const bR = parseSeq(i+1, cx, y+dec.h+44, /^ENDWHILE$/i);
-            if (bR.entry) { addEdge(dec.id, 'bottom', bR.entry.id, 'top', 'Yes'); bR.exits.forEach(ex => addEdge(ex.id, bR.entry.id, 'bottom', dec.id, 'left')); }
-            exits = [{ id: dec.id, dir: 'right', label: 'No' }]; y = bR.endY + 28; i = bR.nextIdx + 1; continue;
+            if (bR.entry) { addEdge(dec.id, 'bottom', bR.entry.id, 'top', 'Yes'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', dec.id, 'left')); }
+            exits = [{ id: dec.id, dir: 'right', label: 'No' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
           }
           if (/^REPEAT$/i.test(u)) {
             const bR = parseSeq(i+1, cx, y, /^UNTIL\b/i);
@@ -2946,18 +2653,18 @@ CLOSEFILE "report.txt"`;
               bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', uN.id, 'top', ex.label||''));
               addEdge(uN.id, 'left', bR.entry.id, 'left', 'No');
             } else linkPrev(uN);
-            exits = [{ id: uN.id, dir: 'bottom', label: 'Yes' }]; y = uN.y + uN.h + 44; i = bR.nextIdx + 1; continue;
+            exits = [{ id: uN.id, dir: 'bottom', label: 'Yes' }]; y = uN.y + uN.h + 44; i = Math.max(i + 1, bR.nextIdx + 1); continue;
           }
           if (/^FOR\s+/i.test(t)) {
             const subN = addNode('sub', t, cx, y, lineIdx); linkPrev(subN);
             const bR = parseSeq(i+1, cx, y+subN.h+44, /^NEXT\b/i);
-            if (bR.entry) { addEdge(subN.id, 'bottom', bR.entry.id, 'top', 'Loop'); bR.exits.forEach(ex => addEdge(ex.id, bR.entry.id, 'bottom', subN.id, 'left')); }
-            exits = [{ id: subN.id, dir: 'right', label: 'Done' }]; y = bR.endY + 28; i = bR.nextIdx + 1; continue;
+            if (bR.entry) { addEdge(subN.id, 'bottom', bR.entry.id, 'top', 'Loop'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', subN.id, 'left')); }
+            exits = [{ id: subN.id, dir: 'right', label: 'Done' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
           }
           let nT = 'process';
           if (/^(INPUT|OUTPUT|OPENFILE|READFILE|WRITEFILE|CLOSEFILE)\b/i.test(t)) nT = 'io';
           else if (/^(PROCEDURE|FUNCTION|CALL|RETURN|ENDPROCEDURE|ENDFUNCTION)\b/i.test(t)) nT = 'sub';
-          else if (/^(CASE|ENDCASE)\b/i.test(t)) nT = 'decision';
+          else if (/^(CASE|ENDCASE|ELSEIF)\b/i.test(t)) nT = 'decision';
           const n = addNode(nT, t, cx, y, lineIdx); linkPrev(n); y += n.h + 42; i++;
         }
         return { entry, exits, nextIdx: i, endY: y, width: maxW };
@@ -2993,13 +2700,12 @@ CLOSEFILE "report.txt"`;
       const w = fById('flowchartWrap'), bIn = fById('btnFlowZoomIn'), bOut = fById('btnFlowZoomOut');
       [bIn, bOut, fById('btnFlowFullscreen')].forEach(b => { b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
       bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); }; bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
-      w.addEventListener('wheel', e => { e.preventDefault(); const r = w.getBoundingClientRect(); if (e.ctrlKey || e.metaKey) {
-          zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
-          return;
+      w.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault(); const r = w.getBoundingClientRect(); zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); return;
         }
-        flowState.userInteracted = true;
-        flowState.y -= e.deltaY;
-        applyFlowTransform(); }, { passive: false });
+        flowState.userInteracted = true; flowState.y -= e.deltaY; applyFlowTransform();
+      }, { passive: false });
       w.addEventListener('pointerdown', e => {
         if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
         const now = Date.now();
@@ -3035,7 +2741,7 @@ CLOSEFILE "report.txt"`;
       if (flowEd.open) flowEd.render();
     }
 
-// --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
+    // --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
     const flowEd = {
       open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
       nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
@@ -3368,7 +3074,6 @@ CLOSEFILE "report.txt"`;
 
       flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
 
-      // Trackpad two-finger scroll goes strictly UP and DOWN (Ctrl+wheel zooms)
       flowCanvasWrap.addEventListener('wheel', e => {
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault();
@@ -3447,6 +3152,7 @@ CLOSEFILE "report.txt"`;
     flowEd.close = function() {
       if (!flowEd.open) return;
       flowEd.syncCodeFromGraph();
+      const fcr = fById('flowConsoleResizer'); if (fcr) fcr.style.display = 'none';
       if (consolePanel.parentNode !== centerWorkspace) centerWorkspace.appendChild(consolePanel);
       flowEd.open = false;
       if (flowOverlay) flowOverlay.classList.remove('open');
@@ -3458,24 +3164,27 @@ CLOSEFILE "report.txt"`;
     const bClL = fById('btnFlowCloseLeft'); if (bClL) bClL.onclick = () => { setPaletteOpen(false); updateFlowRestorers(); };
     const bClR = fById('btnFlowCloseRight'); if (bClR) bClR.onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
 
-    // Top-bar capture integration for Fullscreen Flowchart Editor
+    // Top-bar capture integration for Fullscreen Flowchart Editor (safe ordering)
     fById('btnClearCode')?.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
     fById('btnSwitchText')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('manual'); });
     fById('btnSwitchBlocks')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('block'); });
     fById('btnToggleCatalog')?.addEventListener('click', () => {
-      if (flowEd.open) {
-        flowEd.rightOpen = true;
-        syncPanelLayout();
-        updateFlowRestorers();
-      }
+      if (flowEd.open) { flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); }
     });
     [fById('btnRun'), fById('btnStep'), fById('btnSkipIO')].forEach(b => b?.addEventListener('click', () => {
-      const slot = fById('flowConsoleSlot');
-      if (flowEd.open && slot && consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
+      const slot = fById('flowConsoleSlot'), fcr = fById('flowConsoleResizer');
+      if (flowEd.open && slot) {
+        if (fcr) fcr.style.display = 'flex';
+        if (consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
+      }
     }, true));
     fById('presetMenuContent')?.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
 
-    // --- REUSED PARSER & TOKENIZER UTILS ---
+    function syncCodeToInspectors(activeLine = -1) {
+      pythonCodeView.textContent = convertPseudocodeToPython(codeTextarea.value);
+      renderFlowchartFromCode(codeTextarea.value, activeLine, state.errorLineIdx);
+    }
+    // --- PARSER, COMPILER & COMPLETE EXECUTION ENGINE ---
     function splitCommaQuotes(str) {
       const parts = []; let cur = '', inQ = false, qC = '', nest = 0;
       for (let i = 0; i < str.length; i++) {
@@ -3539,9 +3248,7 @@ CLOSEFILE "report.txt"`;
       function parsePrimary() {
         if (idx >= toks.length) return 0;
         const tk = toks[idx++];
-        if (tk.type === 'NUM') return tk.val;
-        if (tk.type === 'STR') return tk.val;
-        if (tk.type === 'BOOL') return tk.val;
+        if (tk.type === 'NUM' || tk.type === 'STR' || tk.type === 'BOOL') return tk.val;
         if (tk.type === 'PUNCT' && tk.val === '(') {
           const val = parseOr();
           if (idx < toks.length && toks[idx].type === 'PUNCT' && toks[idx].val === ')') idx++;
@@ -3553,15 +3260,14 @@ CLOSEFILE "report.txt"`;
         }
         if (tk.type === 'ID') {
           const id = tk.val, up = id.toUpperCase();
-          // Built-in functions
           if (idx < toks.length && toks[idx].type === 'PUNCT' && toks[idx].val === '(') {
-            idx++; // skip (
+            idx++;
             const args = [];
             while (idx < toks.length && !(toks[idx].type === 'PUNCT' && toks[idx].val === ')')) {
               args.push(parseOr());
               if (idx < toks.length && toks[idx].type === 'PUNCT' && toks[idx].val === ',') idx++;
             }
-            if (idx < toks.length) idx++; // skip )
+            if (idx < toks.length) idx++;
             if (up === 'ROUND') return Number((args[0] ?? 0).toFixed(args[1] ?? 0));
             if (up === 'RANDOM') return Math.random();
             if (up === 'INT') return Math.trunc(Number(args[0]) || 0);
@@ -3575,11 +3281,10 @@ CLOSEFILE "report.txt"`;
               return !state.files[fn] || !state.files[fn].open || state.files[fn].cursor >= state.files[fn].lines.length;
             }
             if (state.program && state.program.functions[id]) {
-              return runSubroutineSync(state.program.functions[id], args, lineIdx);
+              return runSubroutineSync(state.program.functions[id], args, [], lineIdx);
             }
             return 0;
           }
-          // Array index access
           if (idx < toks.length && toks[idx].type === 'PUNCT' && toks[idx].val === '[') {
             idx++;
             const indices = [];
@@ -3590,13 +3295,9 @@ CLOSEFILE "report.txt"`;
             if (idx < toks.length) idx++;
             const arr = state.arrays[id];
             if (!arr) return 0;
-            const k = indices.map(Math.round).join(',');
-            return arr.data[k] ?? 0;
+            return arr.data[indices.map(Math.round).join(',')] ?? 0;
           }
-          // Simple variable / constant
-          if (state.declarationsRequired && !(id in state.memory)) {
-            throw makeRuntimeError(`Variable '${id}' used before DECLARE.`, lineIdx);
-          }
+          if (state.declarationsRequired && !(id in state.memory)) throw makeRuntimeError(`Variable '${id}' used before DECLARE.`, lineIdx);
           return state.memory[id] ?? 0;
         }
         return 0;
@@ -3613,7 +3314,6 @@ CLOSEFILE "report.txt"`;
         }
         return v;
       }
-
       function parseAdd() {
         let v = parseMul();
         while (idx < toks.length && toks[idx].type === 'OP' && ['+', '-', '&'].includes(toks[idx].val)) {
@@ -3624,7 +3324,6 @@ CLOSEFILE "report.txt"`;
         }
         return v;
       }
-
       function parseRel() {
         let v = parseAdd();
         while (idx < toks.length && toks[idx].type === 'OP' && ['=', '<>', '<', '<=', '>', '>='].includes(toks[idx].val)) {
@@ -3638,65 +3337,114 @@ CLOSEFILE "report.txt"`;
         }
         return v;
       }
-
       function parseAnd() {
         let v = parseRel();
-        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'AND') {
-          idx++;
-          const r = parseRel();
-          v = Boolean(v && r);
-        }
+        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'AND') { idx++; v = Boolean(v && parseRel()); }
         return v;
       }
-
       function parseOr() {
         let v = parseAnd();
-        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'OR') {
-          idx++;
-          const r = parseAnd();
-          v = Boolean(v || r);
-        }
+        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'OR') { idx++; v = Boolean(v || parseAnd()); }
         return v;
       }
-
       return parseOr();
     }
 
-    function runSubroutineSync(subDef, args, callerLineIdx) {
+    function resolveIfFalseJump(branchLineIdx) {
+      let target = state.program.jumpMap[branchLineIdx]?.nextOnFalse ?? (branchLineIdx + 1);
+      while (target < state.lines.length) {
+        const nt = state.lines[target].trim(), nu = nt.toUpperCase();
+        if (/^ELSEIF\s+(.+?)\s+THEN$/i.test(nt)) {
+          if (evalExpression(nt.match(/^ELSEIF\s+(.+?)\s+THEN$/i)[1], target)) return target + 1;
+          target = state.program.jumpMap[target]?.nextOnFalse ?? (target + 1);
+          continue;
+        }
+        if (/^ELSE$/i.test(nu)) return target + 1;
+        if (/^ENDIF$/i.test(nu)) return target + 1;
+        return target;
+      }
+      return target;
+    }
+
+    function runSubroutineSync(subDef, args, rawArgs = [], callerLineIdx = 0) {
       if (state.callStack.length > 50) throw makeRuntimeError('Call stack overflow (recursion limit)', callerLineIdx);
       const savedMem = { ...state.memory };
       subDef.params.forEach((p, i) => { state.memory[p.name] = args[i] ?? 0; });
       state.callStack.push({ name: subDef.name, savedMem });
 
-      let localPc = subDef.startLine, steps = 0, returnVal = null;
-      while (localPc < subDef.endLine && steps++ < 8000) {
-        const stmt = state.lines[localPc].trim();
-        if (/^RETURN\s+/i.test(stmt)) {
-          returnVal = evalExpression(stmt.substring(7), localPc);
-          break;
+      let lpc = subDef.startLine, steps = 0, returnVal = null;
+      const localLoops = [];
+      try {
+        while (lpc < subDef.endLine && steps++ < 8000) {
+          const stmt = state.lines[lpc].trim(), u = stmt.toUpperCase();
+          if (!stmt || stmt.startsWith('//')) { lpc++; continue; }
+          if (/^RETURN\s+(.+)$/i.test(stmt)) { returnVal = evalExpression(stmt.substring(7), lpc); break; }
+          if (/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i.test(stmt)) {
+            const m = stmt.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i), tp = m[2].toUpperCase();
+            m[1].split(',').map(s => s.trim()).filter(Boolean).forEach(v => { state.memory[v] = tp === 'INTEGER' ? 0 : tp === 'REAL' ? 0.0 : tp === 'BOOLEAN' ? false : ''; });
+            lpc++; continue;
+          }
+          if (/^OUTPUT\s+(.+)$/i.test(stmt)) {
+            const vals = splitCommaQuotes(stmt.match(/^OUTPUT\s+(.+)$/i)[1]).map(e => evalExpression(e, lpc));
+            appendConsole(vals.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join(''), 'stdout');
+            lpc++; continue;
+          }
+          if (/^IF\s+(.+?)\s+THEN$/i.test(stmt)) {
+            const cond = Boolean(evalExpression(stmt.match(/^IF\s+(.+?)\s+THEN$/i)[1], lpc));
+            lpc = cond ? lpc + 1 : resolveIfFalseJump(lpc); continue;
+          }
+          if (/^(ELSEIF\b|ELSE$)/i.test(u)) { lpc = (state.program.jumpMap[lpc]?.endLine ?? lpc) + 1; continue; }
+          if (/^ENDIF$/i.test(u)) { lpc++; continue; }
+          if (/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i.test(stmt)) {
+            const m = stmt.match(/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i);
+            state.memory[m[1]] = evalExpression(m[2], lpc);
+            localLoops.push({ type: 'FOR', varName: m[1], to: evalExpression(m[3], lpc), step: m[4] ? evalExpression(m[4], lpc) : 1, startLine: lpc });
+            lpc++; continue;
+          }
+          if (/^NEXT\b/i.test(u)) {
+            const top = localLoops[localLoops.length - 1];
+            if (top && top.type === 'FOR') {
+              state.memory[top.varName] += top.step;
+              const done = top.step > 0 ? state.memory[top.varName] > top.to : state.memory[top.varName] < top.to;
+              if (!done) { lpc = top.startLine + 1; continue; }
+              localLoops.pop();
+            }
+            lpc++; continue;
+          }
+          if (/^WHILE\s+(.+?)\s+DO$/i.test(stmt)) {
+            const cStr = stmt.match(/^WHILE\s+(.+?)\s+DO$/i)[1];
+            if (evalExpression(cStr, lpc)) { localLoops.push({ type: 'WHILE', condStr: cStr, startLine: lpc }); lpc++; }
+            else lpc = (state.program.jumpMap[lpc]?.endLine ?? lpc) + 1;
+            continue;
+          }
+          if (/^ENDWHILE$/i.test(u)) {
+            const top = localLoops[localLoops.length - 1];
+            if (top && top.type === 'WHILE' && evalExpression(top.condStr, lpc)) { lpc = top.startLine + 1; continue; }
+            if (top && top.type === 'WHILE') localLoops.pop();
+            lpc++; continue;
+          }
+          if (stmt.includes('<-') || stmt.includes('<--')) {
+            const tok = stmt.includes('<--') ? '<--' : '<-', [lhs, rhs] = stmt.split(tok).map(s => s.trim());
+            state.memory[lhs] = evalExpression(rhs, lpc);
+          }
+          lpc++;
         }
-        if (/^(OUTPUT|INPUT|IF|WHILE|FOR|REPEAT)\b/i.test(stmt)) {
-          // Handled safely in main loop
-        }
-        localPc++;
+      } finally {
+        const cs = state.callStack.pop();
+        subDef.params.forEach((p, i) => {
+          if (p.isByRef && p.name in state.memory) {
+            const argId = (rawArgs[i] || '').trim();
+            if (/^[a-zA-Z_]\w*$/.test(argId)) cs.savedMem[argId] = state.memory[p.name];
+          }
+        });
+        state.memory = cs.savedMem;
       }
-      const cs = state.callStack.pop();
-      // BYREF propagation
-      subDef.params.forEach((p, i) => {
-        if (p.isByRef && p.name in state.memory) {
-          // If caller passed an identifier, pass back the value
-          const argId = subDef.rawArgs ? subDef.rawArgs[i] : null;
-          if (argId && argId in cs.savedMem) cs.savedMem[argId] = state.memory[p.name];
-        }
-      });
-      state.memory = cs.savedMem;
       return returnVal;
     }
 
-    // --- COMPILER / PRE-SCANNER ---
     function compileProgram(lines) {
       const jumpMap = {}, procedures = {}, functions = {};
-      const blockStack = [], caseStack = [];
+      const blockStack = [], caseStack = [], loopCompStack = [];
 
       lines.forEach((raw, i) => {
         const line = raw.trim(), u = line.toUpperCase();
@@ -3704,17 +3452,13 @@ CLOSEFILE "report.txt"`;
 
         if (/^PROCEDURE\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i.test(line)) {
           const m = line.match(/^PROCEDURE\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i);
-          const params = m[2].split(',').map(p => {
-            const isByRef = /\bBYREF\b/i.test(p);
-            const name = p.replace(/\b(BYVAL|BYREF)\b/gi, '').split(':')[0].trim();
-            return { name, isByRef };
-          }).filter(x => x.name);
-          procedures[m[1]] = { name: m[1], params, startLine: i + 1, endLine: -1 };
+          const params = m[2].split(',').map(p => ({ name: p.replace(/\b(BYVAL|BYREF)\b/gi, '').split(':')[0].trim(), isByRef: /\bBYREF\b/i.test(p) })).filter(x => x.name);
+          procedures[m[1]] = { name: m[1], params, startLine: i + 1, endLine: lines.length };
           blockStack.push({ type: 'PROCEDURE', name: m[1], line: i });
         } else if (/^FUNCTION\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i.test(line)) {
           const m = line.match(/^FUNCTION\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i);
           const params = m[2].split(',').map(p => ({ name: p.replace(/\b(BYVAL|BYREF)\b/gi, '').split(':')[0].trim(), isByRef: false })).filter(x => x.name);
-          functions[m[1]] = { name: m[1], params, startLine: i + 1, endLine: -1 };
+          functions[m[1]] = { name: m[1], params, startLine: i + 1, endLine: lines.length };
           blockStack.push({ type: 'FUNCTION', name: m[1], line: i });
         } else if (/^ENDPROCEDURE$/i.test(u)) {
           const top = blockStack.pop();
@@ -3734,10 +3478,13 @@ CLOSEFILE "report.txt"`;
           const top = blockStack.pop();
           if (top && top.type === 'IF') {
             const chain = [...top.branches, ...(top.elseLine !== undefined ? [top.elseLine] : []), i];
-            for (let k = 0; k < chain.length - 1; k++) {
-              jumpMap[chain[k]] = { nextOnFalse: chain[k + 1], endLine: i };
-            }
+            for (let k = 0; k < chain.length - 1; k++) jumpMap[chain[k]] = { nextOnFalse: chain[k + 1], endLine: i };
           }
+        } else if (/^WHILE\s+/i.test(line)) {
+          loopCompStack.push({ type: 'WHILE', line: i });
+        } else if (/^ENDWHILE$/i.test(u)) {
+          const top = loopCompStack.pop();
+          if (top && top.type === 'WHILE') jumpMap[top.line] = { endLine: i };
         } else if (/^CASE\s+OF\s+(.+)$/i.test(line)) {
           caseStack.push({ expr: line.match(/^CASE\s+OF\s+(.+)$/i)[1].trim(), branches: [], otherwise: null, startLine: i });
         } else if (caseStack.length && isCaseBranchLine(line)) {
@@ -3747,7 +3494,10 @@ CLOSEFILE "report.txt"`;
         } else if (/^ENDCASE$/i.test(u)) {
           const top = caseStack.pop();
           if (top) {
-            jumpMap[top.startLine] = { branches: top.branches, otherwise: top.otherwise, endLine: i };
+            const info = { expr: top.expr, branches: top.branches, otherwise: top.otherwise, endLine: i };
+            jumpMap[top.startLine] = info;
+            top.branches.forEach(bl => { jumpMap[bl] = { caseEndLine: i }; });
+            if (top.otherwise !== null) jumpMap[top.otherwise] = { caseEndLine: i };
           }
         }
       });
@@ -3755,35 +3505,21 @@ CLOSEFILE "report.txt"`;
       return { jumpMap, procedures, functions };
     }
 
-    function makeRuntimeError(msg, lineIdx) {
-      const err = new Error(msg);
-      err.lineIdx = lineIdx;
-      return err;
-    }
-
-    function clearErrorHighlight() {
-      state.errorLineIdx = -1;
-      applyHighlights();
-    }
-
+    function makeRuntimeError(msg, lineIdx) { const err = new Error(msg); err.lineIdx = lineIdx; return err; }
+    function clearErrorHighlight() { state.errorLineIdx = -1; applyHighlights(); }
     function updateLineNumbers() {
       const total = Math.max(1, codeTextarea.value.split('\n').length);
       lineNumbers.innerHTML = Array.from({ length: total }, (_, i) => `<div class="ln-line">${i + 1}</div>`).join('');
       syncManualOverlayPosition();
     }
-
     function syncManualOverlayPosition() {
       const idx = state.errorLineIdx >= 0 ? state.errorLineIdx : state.execLineIdx;
-      if (idx < 0) {
-        manualLineOverlay.style.display = 'none';
-        return;
-      }
+      if (idx < 0) { manualLineOverlay.style.display = 'none'; return; }
       const lh = getLineH();
       manualLineOverlay.style.display = 'block';
       manualLineOverlay.className = 'manual-line-overlay ' + (state.errorLineIdx >= 0 ? 'error-line' : 'exec-line');
       manualLineOverlay.style.top = `${10 + idx * lh - codeTextarea.scrollTop}px`;
     }
-
     function applyHighlights() {
       const total = Math.max(1, codeTextarea.value.split('\n').length);
       lineNumbers.innerHTML = Array.from({ length: total }, (_, i) => {
@@ -3792,7 +3528,6 @@ CLOSEFILE "report.txt"`;
         return `<div class="ln-line">${i + 1}</div>`;
       }).join('');
       syncManualOverlayPosition();
-
       logicStack.querySelectorAll('.stack-block, .case-child-row').forEach(el => {
         const li = Number(el.dataset.lineIdx);
         el.classList.toggle('active-exec', state.errorLineIdx < 0 && state.execLineIdx === li);
@@ -3801,105 +3536,64 @@ CLOSEFILE "report.txt"`;
     }
 
     function appendConsole(txt, cls = 'stdout') {
-      const d = document.createElement('div');
-      d.className = `out-${cls}`;
-      d.textContent = txt;
-      consoleOutput.appendChild(d);
-      consoleOutput.scrollTop = consoleOutput.scrollHeight;
+      const d = document.createElement('div'); d.className = `out-${cls}`; d.textContent = txt;
+      consoleOutput.appendChild(d); consoleOutput.scrollTop = consoleOutput.scrollHeight;
     }
-
-    function setRunStatus(status, badgeCls = '') {
-      runStatusBadge.textContent = status;
-      runStatusBadge.className = `status-badge ${badgeCls}`.trim();
-    }
-
+    function setRunStatus(status, badgeCls = '') { runStatusBadge.textContent = status; runStatusBadge.className = `status-badge ${badgeCls}`.trim(); }
     function awaitConsoleInput(prompt = '') {
       if (prompt) appendConsole(prompt, 'stdout');
-      return new Promise((res, rej) => {
+      return new Promise(res => {
         state.pendingInputResolver = val => res(val);
-        consoleInput.disabled = false;
-        btnSubmitInput.disabled = false;
-        consoleInput.placeholder = 'Enter value...';
-        consoleInput.classList.add('input-active');
-        setRunStatus('WAITING', 'waiting');
-        setTimeout(() => consoleInput.focus(), 20);
+        consoleInput.disabled = false; btnSubmitInput.disabled = false;
+        consoleInput.placeholder = 'Enter value...'; consoleInput.classList.add('input-active');
+        setRunStatus('WAITING', 'waiting'); setTimeout(() => consoleInput.focus(), 20);
       });
     }
-
     btnSubmitInput.onclick = () => {
       if (!state.pendingInputResolver) return;
-      const v = consoleInput.value;
-      consoleInput.value = '';
-      consoleInput.disabled = true;
-      btnSubmitInput.disabled = true;
-      consoleInput.classList.remove('input-active');
+      const v = consoleInput.value; consoleInput.value = '';
+      consoleInput.disabled = true; btnSubmitInput.disabled = true; consoleInput.classList.remove('input-active');
       appendConsole(`> ${v}`, 'echo');
-      const r = state.pendingInputResolver;
-      state.pendingInputResolver = null;
-      r(v);
+      const r = state.pendingInputResolver; state.pendingInputResolver = null; r(v);
     };
     consoleInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); btnSubmitInput.click(); } };
     btnSampleInput.onclick = () => { consoleInput.value = Math.floor(Math.random() * 90 + 10); consoleInput.focus(); };
 
     // --- STEP EXECUTION CORE ---
     async function stepExecution(execId) {
-      if (!state.program) {
-        state.lines = codeTextarea.value.split('\n');
-        state.program = compileProgram(state.lines);
-      }
-
+      if (!state.program) { state.lines = codeTextarea.value.split('\n'); state.program = compileProgram(state.lines); }
       if (state.pc >= state.lines.length) {
         appendConsole('— Program finished —', 'info');
         state.running = state.paused = state.skipToIO = false;
-        setRunStatus('FINISHED');
-        btnRun.textContent = '▶ Run';
-        btnRun.className = 'btn btn-primary';
-        state.execLineIdx = -1;
-        applyHighlights();
-        return false;
+        setRunStatus('FINISHED'); btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary';
+        state.execLineIdx = -1; applyHighlights(); return false;
       }
 
-      const cur = state.pc;
-      const raw = state.lines[cur], line = raw.trim(), u = line.toUpperCase();
-      state.execLineIdx = cur;
-      applyHighlights();
-
-      if (!line || line.startsWith('//')) {
-        state.pc++;
-        return { isIO: false };
-      }
+      const cur = state.pc, raw = state.lines[cur], line = raw.trim(), u = line.toUpperCase();
+      state.execLineIdx = cur; applyHighlights();
+      if (!line || line.startsWith('//')) { state.pc++; return { isIO: false }; }
 
       let isIO = false, outLog = '', stateChanges = '';
 
-      // Skip function/procedure definition blocks during normal sequential execution
       if (/^(PROCEDURE|FUNCTION)\s+/i.test(line)) {
-        let pName = line.split(/\s+/)[1].split('(')[0];
-        let def = state.program.procedures[pName] || state.program.functions[pName];
+        const pName = line.split(/\s+/)[1].split('(')[0], def = state.program.procedures[pName] || state.program.functions[pName];
         state.pc = def && def.endLine >= 0 ? def.endLine + 1 : cur + 1;
         return { isIO: false };
       }
 
-      // Declarations & Constants
       if (/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i.test(line)) {
         const m = line.match(/^DECLARE\s+([a-zA-Z_]\w*)\s*:\s*ARRAY\[(\d+)\s*:\s*(\d+)\]\s*OF\s+([a-zA-Z_]\w*)/i);
-        const name = m[1], low = parseInt(m[2], 10), high = parseInt(m[3], 10), type = m[4].toUpperCase();
-        state.arrays[name] = { low, high, type, data: {} };
-        stateChanges = `${name}: ARRAY[${low}:${high}]`;
-        state.pc++;
+        state.arrays[m[1]] = { low: parseInt(m[2], 10), high: parseInt(m[3], 10), type: m[4].toUpperCase(), data: {} };
+        stateChanges = `${m[1]}: ARRAY[${m[2]}:${m[3]}]`; state.pc++;
       } else if (/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i.test(line)) {
-        const m = line.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i);
-        const vars = m[1].split(',').map(s => s.trim()).filter(Boolean), type = m[2].toUpperCase();
+        const m = line.match(/^DECLARE\s+(.+?)\s*:\s*([a-zA-Z_]\w*)/i), vars = m[1].split(',').map(s => s.trim()).filter(Boolean), type = m[2].toUpperCase();
         vars.forEach(v => { state.memory[v] = type === 'INTEGER' ? 0 : type === 'REAL' ? 0.0 : type === 'BOOLEAN' ? false : ''; });
-        stateChanges = `DECLARE ${vars.join(', ')} : ${type}`;
-        state.pc++;
+        stateChanges = `DECLARE ${vars.join(', ')} : ${type}`; state.pc++;
       } else if (/^CONSTANT\s+([a-zA-Z_]\w*)\s*(?:=|<-)\s*(.+)$/i.test(line)) {
         const m = line.match(/^CONSTANT\s+([a-zA-Z_]\w*)\s*(?:=|<-)\s*(.+)$/i);
         state.memory[m[1]] = evalExpression(m[2], cur);
-        stateChanges = `CONSTANT ${m[1]} = ${JSON.stringify(state.memory[m[1]])}`;
-        state.pc++;
-      }
-      // Input
-      else if (/^INPUT\s+(.+)$/i.test(line)) {
+        stateChanges = `CONSTANT ${m[1]} = ${JSON.stringify(state.memory[m[1]])}`; state.pc++;
+      } else if (/^INPUT\s+(.+)$/i.test(line)) {
         isIO = true;
         const vNames = line.match(/^INPUT\s+(.+)$/i)[1].split(',').map(s => s.trim()).filter(Boolean);
         for (const vn of vNames) {
@@ -3909,147 +3603,117 @@ CLOSEFILE "report.txt"`;
           else if (/^-?\d+\.\d+$/.test(valStr)) parsed = parseFloat(valStr);
           else if (/^TRUE$/i.test(valStr)) parsed = true;
           else if (/^FALSE$/i.test(valStr)) parsed = false;
-          state.memory[vn] = parsed;
-          stateChanges += (stateChanges ? ', ' : '') + `${vn} = ${JSON.stringify(parsed)}`;
+          state.memory[vn] = parsed; stateChanges += (stateChanges ? ', ' : '') + `${vn} = ${JSON.stringify(parsed)}`;
         }
-        setRunStatus('RUNNING');
-        state.pc++;
-      }
-      // Output
-      else if (/^OUTPUT\s+(.+)$/i.test(line)) {
+        setRunStatus('RUNNING'); state.pc++;
+      } else if (/^OUTPUT\s+(.+)$/i.test(line)) {
         isIO = true;
-        const exprs = splitCommaQuotes(line.match(/^OUTPUT\s+(.+)$/i)[1]);
-        const vals = exprs.map(e => evalExpression(e, cur));
+        const vals = splitCommaQuotes(line.match(/^OUTPUT\s+(.+)$/i)[1]).map(e => evalExpression(e, cur));
         outLog = vals.map(v => typeof v === 'object' ? JSON.stringify(v) : String(v)).join('');
-        appendConsole(outLog, 'stdout');
-        state.pc++;
-      }
-      // Conditionals
-      else if (/^IF\s+(.+?)\s+THEN$/i.test(line)) {
+        appendConsole(outLog, 'stdout'); state.pc++;
+      } else if (/^IF\s+(.+?)\s+THEN$/i.test(line)) {
         const cond = Boolean(evalExpression(line.match(/^IF\s+(.+?)\s+THEN$/i)[1], cur));
         stateChanges = `IF -> ${cond}`;
-        state.pc = cond ? cur + 1 : (state.program.jumpMap[cur]?.nextOnFalse ?? cur + 1);
-      } else if (/^ELSEIF\b/i.test(line)) {
-        state.pc = state.program.jumpMap[cur]?.endLine ?? cur + 1;
-      } else if (/^ELSE$/i.test(u)) {
-        state.pc = state.program.jumpMap[cur]?.endLine ?? cur + 1;
+        state.pc = cond ? cur + 1 : resolveIfFalseJump(cur);
+      } else if (/^(ELSEIF\b|ELSE$)/i.test(u)) {
+        state.pc = (state.program.jumpMap[cur]?.endLine ?? cur) + 1;
       } else if (/^ENDIF$/i.test(u)) {
         state.pc++;
-      }
-      // While
-      else if (/^WHILE\s+(.+?)\s+DO$/i.test(line)) {
-        const condStr = line.match(/^WHILE\s+(.+?)\s+DO$/i)[1];
-        const cond = Boolean(evalExpression(condStr, cur));
-        if (cond) {
-          state.loopStack.push({ type: 'WHILE', condStr, startLine: cur });
-          state.pc = cur + 1;
-        } else {
-          // Find ENDWHILE
-          let nest = 1, j = cur + 1;
-          while (j < state.lines.length && nest > 0) {
-            if (/^WHILE\b/i.test(state.lines[j].trim())) nest++;
-            if (/^ENDWHILE$/i.test(state.lines[j].trim())) nest--;
-            j++;
-          }
-          state.pc = j;
+      } else if (/^CASE\s+OF\s+(.+)$/i.test(line)) {
+        const cInfo = state.program.jumpMap[cur], selVal = evalExpression(cInfo.expr, cur);
+        stateChanges = `CASE OF ${selVal}`;
+        let matchedLine = null;
+        for (const bl of cInfo.branches) {
+          const sp = splitCaseBranch(state.lines[bl].trim()); if (!sp) continue;
+          const items = splitCommaQuotes(sp.label);
+          const hit = items.some(it => {
+            const rm = it.match(/^(.+?)\s+TO\s+(.+)$/i);
+            if (rm) return selVal >= evalExpression(rm[1], bl) && selVal <= evalExpression(rm[2], bl);
+            return selVal === evalExpression(it, bl);
+          });
+          if (hit) { matchedLine = bl; break; }
         }
+        if (matchedLine === null && cInfo.otherwise !== null) matchedLine = cInfo.otherwise;
+        if (matchedLine !== null) {
+          const sp = splitCaseBranch(state.lines[matchedLine].trim());
+          if (sp && sp.body) {
+            state.caseStack.push({ endLine: cInfo.endLine, execInline: sp.body });
+            if (sp.body.includes('<-') || sp.body.includes('<--')) {
+              const tok = sp.body.includes('<--') ? '<--' : '<-', [lh, rh] = sp.body.split(tok).map(s => s.trim());
+              state.memory[lh] = evalExpression(rh, matchedLine);
+            }
+            state.pc = cInfo.endLine + 1;
+          } else {
+            state.caseStack.push({ endLine: cInfo.endLine });
+            state.pc = matchedLine + 1;
+          }
+        } else {
+          state.pc = cInfo.endLine + 1;
+        }
+      } else if (/^ENDCASE$/i.test(u)) {
+        if (state.caseStack.length) state.caseStack.pop();
+        state.pc++;
+      } else if (state.program.jumpMap[cur]?.caseEndLine !== undefined) {
+        state.pc = state.program.jumpMap[cur].caseEndLine + 1;
+      } else if (/^WHILE\s+(.+?)\s+DO$/i.test(line)) {
+        const condStr = line.match(/^WHILE\s+(.+?)\s+DO$/i)[1];
+        if (evalExpression(condStr, cur)) { state.loopStack.push({ type: 'WHILE', condStr, startLine: cur }); state.pc = cur + 1; }
+        else state.pc = (state.program.jumpMap[cur]?.endLine ?? cur) + 1;
       } else if (/^ENDWHILE$/i.test(u)) {
         const top = state.loopStack[state.loopStack.length - 1];
-        if (top && top.type === 'WHILE') {
-          if (evalExpression(top.condStr, cur)) state.pc = top.startLine + 1;
-          else { state.loopStack.pop(); state.pc++; }
-        } else state.pc++;
-      }
-      // For Loop
-      else if (/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i.test(line)) {
+        if (top && top.type === 'WHILE' && evalExpression(top.condStr, cur)) state.pc = top.startLine + 1;
+        else { if (top && top.type === 'WHILE') state.loopStack.pop(); state.pc++; }
+      } else if (/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i.test(line)) {
         const m = line.match(/^FOR\s+([a-zA-Z_]\w*)\s*(?:<-|<--)\s*(.+?)\s+TO\s+(.+?)(?:\s+STEP\s+(.+))?$/i);
         const vn = m[1], from = evalExpression(m[2], cur), to = evalExpression(m[3], cur), step = m[4] ? evalExpression(m[4], cur) : 1;
-        state.memory[vn] = from;
-        state.loopStack.push({ type: 'FOR', varName: vn, to, step, startLine: cur });
-        stateChanges = `${vn} = ${from}`;
-        state.pc++;
+        state.memory[vn] = from; state.loopStack.push({ type: 'FOR', varName: vn, to, step, startLine: cur });
+        stateChanges = `${vn} = ${from}`; state.pc++;
       } else if (/^NEXT\s+([a-zA-Z_]\w*)/i.test(line)) {
         const top = state.loopStack[state.loopStack.length - 1];
         if (top && top.type === 'FOR') {
           state.memory[top.varName] += top.step;
           const done = top.step > 0 ? state.memory[top.varName] > top.to : state.memory[top.varName] < top.to;
-          if (!done) {
-            stateChanges = `${top.varName} = ${state.memory[top.varName]}`;
-            state.pc = top.startLine + 1;
-          } else {
-            state.loopStack.pop();
-            state.pc++;
-          }
-        } else state.pc++;
-      }
-      // Repeat-Until
-      else if (/^REPEAT$/i.test(u)) {
-        state.loopStack.push({ type: 'REPEAT', startLine: cur });
-        state.pc++;
-      } else if (/^UNTIL\s+(.+)$/i.test(line)) {
-        const cond = Boolean(evalExpression(line.match(/^UNTIL\s+(.+)$/i)[1], cur));
-        const top = state.loopStack[state.loopStack.length - 1];
-        if (top && top.type === 'REPEAT') {
-          if (!cond) state.pc = top.startLine + 1;
+          if (!done) { stateChanges = `${top.varName} = ${state.memory[top.varName]}`; state.pc = top.startLine + 1; }
           else { state.loopStack.pop(); state.pc++; }
         } else state.pc++;
-      }
-      // Procedures / Calls
-      else if (/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i.test(line)) {
-        const m = line.match(/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i);
-        const pName = m[1], rawArgs = splitCommaQuotes(m[2]);
+      } else if (/^REPEAT$/i.test(u)) {
+        state.loopStack.push({ type: 'REPEAT', startLine: cur }); state.pc++;
+      } else if (/^UNTIL\s+(.+)$/i.test(line)) {
+        const cond = Boolean(evalExpression(line.match(/^UNTIL\s+(.+)$/i)[1], cur)), top = state.loopStack[state.loopStack.length - 1];
+        if (top && top.type === 'REPEAT' && !cond) state.pc = top.startLine + 1;
+        else { if (top && top.type === 'REPEAT') state.loopStack.pop(); state.pc++; }
+      } else if (/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i.test(line)) {
+        const m = line.match(/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i), pName = m[1], rawArgs = splitCommaQuotes(m[2]);
         const evaluatedArgs = rawArgs.map(a => evalExpression(a, cur));
-        if (state.program.procedures[pName]) {
-          const sub = state.program.procedures[pName];
-          sub.rawArgs = rawArgs;
-          runSubroutineSync(sub, evaluatedArgs, cur);
-        }
+        if (state.program.procedures[pName]) runSubroutineSync(state.program.procedures[pName], evaluatedArgs, rawArgs, cur);
         state.pc++;
-      }
-      // File I/O
-      else if (/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i.test(line)) {
-        const m = line.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i);
-        const fn = String(evalExpression(m[1], cur)), md = m[2].toUpperCase();
+      } else if (/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i.test(line)) {
+        const m = line.match(/^OPENFILE\s+(.+?)\s+FOR\s+(READ|WRITE|APPEND)$/i), fn = String(evalExpression(m[1], cur)), md = m[2].toUpperCase();
         if (md === 'WRITE' || !state.files[fn]) state.files[fn] = { mode: md, lines: [], cursor: 0, open: true };
         else { state.files[fn].mode = md; state.files[fn].open = true; if (md === 'READ') state.files[fn].cursor = 0; }
-        stateChanges = `OPENFILE "${fn}" FOR ${md}`;
-        state.pc++;
+        stateChanges = `OPENFILE "${fn}" FOR ${md}`; state.pc++;
       } else if (/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i.test(line)) {
-        const m = line.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i);
-        const fn = String(evalExpression(m[1], cur)), val = evalExpression(m[2], cur);
+        const m = line.match(/^WRITEFILE\s+(.+?)\s*,\s*(.+)$/i), fn = String(evalExpression(m[1], cur)), val = evalExpression(m[2], cur);
         if (state.files[fn] && state.files[fn].open) state.files[fn].lines.push(String(val));
-        stateChanges = `WRITEFILE "${fn}"`;
-        state.pc++;
+        stateChanges = `WRITEFILE "${fn}"`; state.pc++;
       } else if (/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i.test(line)) {
-        const m = line.match(/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i);
-        const fn = String(evalExpression(m[1], cur)), vn = m[2];
-        if (state.files[fn] && state.files[fn].open && state.files[fn].cursor < state.files[fn].lines.length) {
-          state.memory[vn] = state.files[fn].lines[state.files[fn].cursor++];
-        } else state.memory[vn] = '';
-        stateChanges = `${vn} = ${JSON.stringify(state.memory[vn])}`;
-        state.pc++;
+        const m = line.match(/^READFILE\s+(.+?)\s*,\s*([a-zA-Z_]\w*)$/i), fn = String(evalExpression(m[1], cur)), vn = m[2];
+        if (state.files[fn] && state.files[fn].open && state.files[fn].cursor < state.files[fn].lines.length) state.memory[vn] = state.files[fn].lines[state.files[fn].cursor++];
+        else state.memory[vn] = '';
+        stateChanges = `${vn} = ${JSON.stringify(state.memory[vn])}`; state.pc++;
       } else if (/^CLOSEFILE\s+(.+)$/i.test(line)) {
         const fn = String(evalExpression(line.match(/^CLOSEFILE\s+(.+)$/i)[1], cur));
         if (state.files[fn]) state.files[fn].open = false;
         state.pc++;
-      }
-      // Assignment: Arrays & Variables
-      else if (/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/.test(line)) {
-        const m = line.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/);
-        const name = m[1], indices = splitCommaQuotes(m[2]).map(e => evalExpression(e, cur)), val = evalExpression(m[3], cur);
-        if (state.arrays[name]) {
-          const k = indices.map(Math.round).join(',');
-          state.arrays[name].data[k] = val;
-          stateChanges = `${name}[${k}] = ${JSON.stringify(val)}`;
-        }
+      } else if (/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/.test(line)) {
+        const m = line.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/), name = m[1];
+        const indices = splitCommaQuotes(m[2]).map(e => evalExpression(e, cur)), val = evalExpression(m[3], cur);
+        if (state.arrays[name]) { const k = indices.map(Math.round).join(','); state.arrays[name].data[k] = val; stateChanges = `${name}[${k}] = ${JSON.stringify(val)}`; }
         state.pc++;
       } else if (line.includes('<-') || line.includes('<--')) {
-        const tok = line.includes('<--') ? '<--' : '<-';
-        const [lhs, rhs] = line.split(tok).map(s => s.trim());
-        const val = evalExpression(rhs, cur);
-        state.memory[lhs] = val;
-        stateChanges = `${lhs} = ${JSON.stringify(val)}`;
-        state.pc++;
+        const tok = line.includes('<--') ? '<--' : '<-', [lhs, rhs] = line.split(tok).map(s => s.trim());
+        state.memory[lhs] = evalExpression(rhs, cur);
+        stateChanges = `${lhs} = ${JSON.stringify(state.memory[lhs])}`; state.pc++;
       } else {
         state.pc++;
       }
@@ -4060,14 +3724,12 @@ CLOSEFILE "report.txt"`;
     }
 
     function renderInspectors() {
-      // Memory
       const memKeys = Object.keys(state.memory);
       memoryTableBody.innerHTML = memKeys.length ? memKeys.map(k => {
         const v = state.memory[k], tp = typeof v === 'number' ? (Number.isInteger(v) ? 'INTEGER' : 'REAL') : typeof v === 'boolean' ? 'BOOLEAN' : 'STRING';
         return `<tr><td style="font-weight:600">${escapeXml(k)}</td><td style="color:#60a5fa">${tp}</td><td>${escapeXml(JSON.stringify(v))}</td></tr>`;
       }).join('') : '<tr><td colspan="3" style="text-align:center;color:#64748b;">No variables defined</td></tr>';
 
-      // Arrays & Files
       let arrHtml = '';
       Object.keys(state.arrays).forEach(an => {
         const a = state.arrays[an];
@@ -4079,8 +3741,6 @@ CLOSEFILE "report.txt"`;
         arrHtml += `<div style="margin-bottom:12px;"><div style="font-size:11px;font-weight:700;color:#2dd4bf;margin-bottom:4px;">FILE "${escapeXml(fn)}" (${f.mode}, ${f.open?'OPEN':'CLOSED'})</div><div class="catalog-example">${escapeXml(f.lines.join('\n') || '(empty)')}</div></div>`;
       });
       arraysContainer.innerHTML = arrHtml || '<div style="color:#64748b;padding:12px;text-align:center;">No active arrays or virtual files in memory</div>';
-
-      // Trace
       traceTableBody.innerHTML = state.traceHistory.slice(-70).map(r => `<tr><td style="font-weight:700">${r.line}</td><td>${escapeXml(r.stmt)}</td><td style="color:#fbbf24">${escapeXml(r.chg)}</td><td style="color:#34d399">${escapeXml(r.out)}</td></tr>`).join('') || '<tr><td colspan="4" style="text-align:center;color:#64748b;">Run or step to record trace</td></tr>';
       traceWrap.scrollTop = traceWrap.scrollHeight;
     }
@@ -4090,273 +3750,119 @@ CLOSEFILE "report.txt"`;
         try {
           const res = await stepExecution(id);
           if (!res) break;
-          if (state.skipToIO && res.isIO) {
-            state.paused = true;
-            state.skipToIO = false;
-            setRunStatus('PAUSED (I/O)', 'paused');
-            btnRun.textContent = '▶ Resume';
-            break;
-          }
+          if (state.skipToIO && res.isIO) { state.paused = true; state.skipToIO = false; setRunStatus('PAUSED (I/O)', 'paused'); btnRun.textContent = '▶ Resume'; break; }
           if (!state.skipToIO) await new Promise(r => setTimeout(r, Math.max(10, 610 - state.speed)));
         } catch (err) {
           state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc;
           appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err');
-          setRunStatus('ERROR', 'error');
-          applyHighlights();
-          state.running = state.paused = false;
-          btnRun.textContent = '▶ Run';
-          btnRun.className = 'btn btn-primary';
-          break;
+          setRunStatus('ERROR', 'error'); applyHighlights();
+          state.running = state.paused = false; btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary'; break;
         }
       }
     }
 
     btnRun.onclick = () => {
       if (state.mode === 'block') syncBlocksToText(false);
-      if (state.running && !state.paused) {
-        state.paused = true;
-        setRunStatus('PAUSED', 'paused');
-        btnRun.textContent = '▶ Resume';
-        return;
-      }
-      if (state.running && state.paused) {
-        state.paused = false;
-        setRunStatus('RUNNING');
-        btnRun.textContent = '⏸ Pause';
-        btnRun.className = 'btn btn-warning';
-        runProgramLoop(state.executionId);
-        return;
-      }
-      resetAllExecution(false);
-      state.running = true;
-      setRunStatus('RUNNING');
-      btnRun.textContent = '⏸ Pause';
-      btnRun.className = 'btn btn-warning';
-      runProgramLoop(state.executionId);
+      if (state.running && !state.paused) { state.paused = true; setRunStatus('PAUSED', 'paused'); btnRun.textContent = '▶ Resume'; return; }
+      if (state.running && state.paused) { state.paused = false; setRunStatus('RUNNING'); btnRun.textContent = '⏸ Pause'; btnRun.className = 'btn btn-warning'; runProgramLoop(state.executionId); return; }
+      resetAllExecution(false); state.running = true; setRunStatus('RUNNING'); btnRun.textContent = '⏸ Pause'; btnRun.className = 'btn btn-warning'; runProgramLoop(state.executionId);
     };
-
     btnStep.onclick = async () => {
       if (state.mode === 'block') syncBlocksToText(false);
-      if (!state.running) {
-        resetAllExecution(false);
-        state.running = true;
-        state.paused = true;
-      }
+      if (!state.running) { resetAllExecution(false); state.running = true; state.paused = true; }
       setRunStatus('STEP', 'paused');
-      try {
-        await stepExecution(state.executionId);
-      } catch (err) {
-        state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc;
-        appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err');
-        setRunStatus('ERROR', 'error');
-        applyHighlights();
-      }
+      try { await stepExecution(state.executionId); }
+      catch (err) { state.errorLineIdx = Number.isInteger(err.lineIdx) ? err.lineIdx : state.pc; appendConsole(`Runtime Error (Line ${state.errorLineIdx + 1}): ${err.message}`, 'err'); setRunStatus('ERROR', 'error'); applyHighlights(); }
     };
-
-    btnSkipIO.onclick = () => {
-      state.skipToIO = true;
-      if (!state.running || state.paused) {
-        state.paused = false;
-        if (!state.running) {
-          resetAllExecution(false);
-          state.running = true;
-        }
-        btnRun.textContent = '⏸ Pause';
-        runProgramLoop(state.executionId);
-      }
-    };
+    btnSkipIO.onclick = () => { state.skipToIO = true; if (!state.running || state.paused) { state.paused = false; if (!state.running) { resetAllExecution(false); state.running = true; } btnRun.textContent = '⏸ Pause'; runProgramLoop(state.executionId); } };
 
     function resetAllExecution(clearCon = false) {
-      state.executionId++;
-      state.running = state.paused = state.skipToIO = false;
-      state.pc = 0;
-      state.program = null;
-      state.memory = {};
-      state.arrays = {};
-      state.files = {};
-      state.loopStack = [];
-      state.caseStack = [];
-      state.callStack = [];
-      state.traceHistory = [];
-      state.pendingInputResolver = null;
-      state.errorLineIdx = state.execLineIdx = -1;
+      state.executionId++; state.running = state.paused = state.skipToIO = false; state.pc = 0; state.program = null;
+      state.memory = {}; state.arrays = {}; state.files = {}; state.loopStack = []; state.caseStack = []; state.callStack = []; state.traceHistory = [];
+      state.pendingInputResolver = null; state.errorLineIdx = state.execLineIdx = -1;
       if (clearCon) consoleOutput.innerHTML = '';
-      consoleInput.disabled = btnSubmitInput.disabled = true;
-      consoleInput.value = '';
-      consoleInput.classList.remove('input-active');
-      setRunStatus('READY');
-      btnRun.textContent = '▶ Run';
-      btnRun.className = 'btn btn-primary';
-      renderInspectors();
-      applyHighlights();
+      consoleInput.disabled = btnSubmitInput.disabled = true; consoleInput.value = ''; consoleInput.classList.remove('input-active');
+      setRunStatus('READY'); btnRun.textContent = '▶ Run'; btnRun.className = 'btn btn-primary';
+      renderInspectors(); applyHighlights();
     }
-
     btnResetConsole.onclick = () => resetAllExecution(true);
-    btnClearCode.onclick = () => {
-      pushUndoSnapshot('');
-      codeTextarea.value = '';
-      resetAllExecution(false);
-      if (state.mode === 'block') renderTextToBlocks('');
-      syncCodeToInspectors();
-    };
+    btnClearCode.onclick = () => { pushUndoSnapshot(''); codeTextarea.value = ''; saveCode(''); resetAllExecution(false); if (state.mode === 'block') renderTextToBlocks(''); syncCodeToInspectors(); };
+    chkDeclarations.onchange = e => { state.declarationsRequired = e.target.checked; saveSettings(); };
+    speedSlider.oninput = e => { state.speed = Number(e.target.value); saveSettings(); };
 
-    chkDeclarations.onchange = e => {
-      state.declarationsRequired = e.target.checked;
-      saveSettings();
-    };
-    speedSlider.oninput = e => {
-      state.speed = Number(e.target.value);
-      saveSettings();
-    };
-
-    // --- TABS & CATALOG ---
     document.querySelectorAll('.tab-btn').forEach(btn => {
       btn.onclick = () => {
         document.querySelectorAll('.tab-btn, .tab-content').forEach(el => el.classList.remove('active'));
-        btn.classList.add('active');
-        $(btn.dataset.tab).classList.add('active');
-        state.activeTab = btn.dataset.tab;
-        if (state.activeTab === 'tabFlowchart') {
-          requestAnimationFrame(() => {
-            if (!flowState.userInteracted) fitFlowchart();
-            else applyFlowTransform();
-          });
-        }
+        btn.classList.add('active'); $(btn.dataset.tab).classList.add('active'); state.activeTab = btn.dataset.tab;
+        if (state.activeTab === 'tabFlowchart') requestAnimationFrame(() => { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); });
         saveSettings();
       };
     });
 
     function renderCatalog(filter = '') {
-      const q = filter.trim().toLowerCase();
-      let html = '';
+      const q = filter.trim().toLowerCase(); let html = '';
       CATALOG_DATA.forEach(cat => {
         const matches = cat.items.filter(it => !q || cat.category.toLowerCase().includes(q) || it.syntax.toLowerCase().includes(q) || it.def.toLowerCase().includes(q));
         if (!matches.length) return;
         html += `<div class="catalog-cat-title" style="color:${cat.color}">${escapeXml(cat.category)}</div>`;
-        matches.forEach(it => {
-          html += `<div class="catalog-item" style="border-left-color:${cat.color}"><div class="catalog-item-head"><span class="catalog-syntax">${escapeXml(it.syntax)}</span><button type="button" class="btn" data-insert="${escapeXml(it.insertCode)}" style="padding:2px 7px;font-size:10.5px">+ Insert</button></div><div class="catalog-desc">${escapeXml(it.def)}</div><div class="catalog-example">${escapeXml(it.example)}</div></div>`;
-        });
+        matches.forEach(it => { html += `<div class="catalog-item" style="border-left-color:${cat.color}"><div class="catalog-item-head"><span class="catalog-syntax">${escapeXml(it.syntax)}</span><button type="button" class="btn" data-insert="${escapeXml(it.insertCode)}" style="padding:2px 7px;font-size:10.5px">+ Insert</button></div><div class="catalog-desc">${escapeXml(it.def)}</div><div class="catalog-example">${escapeXml(it.example)}</div></div>`; });
       });
       catalogBody.innerHTML = html || '<div style="color:#64748b;text-align:center;padding:14px;">No matching syntax</div>';
-      catalogBody.querySelectorAll('button[data-insert]').forEach(b => {
-        b.onclick = () => insertCodeAtTarget(b.dataset.insert);
-      });
+      catalogBody.querySelectorAll('button[data-insert]').forEach(b => b.onclick = () => insertCodeAtTarget(b.dataset.insert));
     }
     catalogSearch.oninput = e => renderCatalog(e.target.value);
 
-    // Presets Menu
     presetMenuContent.innerHTML = CODE_PRESETS.map(p => `<button data-id="${p.id}"><span>${escapeXml(p.name)}</span></button>`).join('');
     presetMenuContent.querySelectorAll('button').forEach(b => {
       b.onclick = () => {
-        flowState.userInteracted = false;
-        const p = CODE_PRESETS.find(x => x.id === b.dataset.id);
-        presetDropdown.classList.remove('show');
-        resetAllExecution(true);
-        pushUndoSnapshot(p.code);
-        codeTextarea.value = p.code;
-        presetBtnLabel.textContent = p.name;
-        updateLineNumbers();
-        if (state.mode === 'block') renderTextToBlocks(p.code);
-        syncCodeToInspectors();
+        flowState.userInteracted = false; const p = CODE_PRESETS.find(x => x.id === b.dataset.id);
+        presetDropdown.classList.remove('show'); resetAllExecution(true); pushUndoSnapshot(p.code);
+        codeTextarea.value = p.code; saveCode(p.code); presetBtnLabel.textContent = p.name;
+        updateLineNumbers(); if (state.mode === 'block') renderTextToBlocks(p.code); syncCodeToInspectors();
       };
     });
-
-    btnPresetMenu.onclick = e => {
-      e.stopPropagation();
-      fileMenuDropdown.classList.remove('show');
-      const r = btnPresetMenu.getBoundingClientRect();
-      presetMenuContent.style.top = `${r.bottom + 5}px`;
-      presetMenuContent.style.left = `${r.left}px`;
-      presetDropdown.classList.toggle('show');
-    };
-
-    btnFileMenu.onclick = e => {
-      e.stopPropagation();
-      presetDropdown.classList.remove('show');
-      const r = btnFileMenu.getBoundingClientRect();
-      fileMenuContent.style.top = `${r.bottom + 5}px`;
-      fileMenuContent.style.left = `${Math.max(8, r.right - 190)}px`;
-      fileMenuDropdown.classList.toggle('show');
-    };
-
-    window.addEventListener('click', () => {
-      presetDropdown.classList.remove('show');
-      fileMenuDropdown.classList.remove('show');
-    });
+    btnPresetMenu.onclick = e => { e.stopPropagation(); fileMenuDropdown.classList.remove('show'); const r = btnPresetMenu.getBoundingClientRect(); presetMenuContent.style.top = `${r.bottom + 5}px`; presetMenuContent.style.left = `${r.left}px`; presetDropdown.classList.toggle('show'); };
+    btnFileMenu.onclick = e => { e.stopPropagation(); presetDropdown.classList.remove('show'); const r = btnFileMenu.getBoundingClientRect(); fileMenuContent.style.top = `${r.bottom + 5}px`; fileMenuContent.style.left = `${Math.max(8, r.right - 190)}px`; fileMenuDropdown.classList.toggle('show'); };
+    window.addEventListener('click', () => { presetDropdown.classList.remove('show'); fileMenuDropdown.classList.remove('show'); });
 
     btnImport.onclick = () => fileImporter.click();
     fileImporter.onchange = e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      const rd = new FileReader();
-      rd.onload = ev => {
-        const val = ev.target.result;
-        pushUndoSnapshot(val);
-        codeTextarea.value = val;
-        resetAllExecution(false);
-        updateLineNumbers();
-        if (state.mode === 'block') renderTextToBlocks(val);
-        syncCodeToInspectors();
-      };
-      rd.readAsText(f);
+      const f = e.target.files[0]; if (!f) return;
+      const rd = new FileReader(); rd.onload = ev => { const val = ev.target.result; pushUndoSnapshot(val); codeTextarea.value = val; saveCode(val); resetAllExecution(false); updateLineNumbers(); if (state.mode === 'block') renderTextToBlocks(val); syncCodeToInspectors(); }; rd.readAsText(f);
     };
-
     const downloadFile = (txt, fn) => {
-      if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') {
-        window.AndroidApp.saveFile(txt, fn, 'text/plain');
-        return;
-      }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([txt]));
-      a.download = fn;
-      a.click();
+      if (window.AndroidApp && typeof window.AndroidApp.saveFile === 'function') { window.AndroidApp.saveFile(txt, fn, 'text/plain'); return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt])); a.download = fn; a.click();
     };
     btnExportTxt.onclick = () => downloadFile(codeTextarea.value, 'algorithm.txt');
     btnExportMd.onclick = () => downloadFile('```pseudocode\n' + codeTextarea.value + '\n```', 'algorithm.md');
 
-    // Code Editor sync
-    codeTextarea.oninput = () => {
-      clearErrorHighlight();
-      pushUndoSnapshot(codeTextarea.value, true);
-      updateLineNumbers();
-      syncCodeToInspectors();
-      saveCode(codeTextarea.value);
-    };
-    codeTextarea.onscroll = () => {
-      lineNumbers.scrollTop = codeTextarea.scrollTop;
-      syncManualOverlayPosition();
-    };
-    codeTextarea.onkeydown = e => {
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        const s = codeTextarea.selectionStart;
-        codeTextarea.value = `${codeTextarea.value.slice(0, s)}  ${codeTextarea.value.slice(codeTextarea.selectionEnd)}`;
-        codeTextarea.selectionStart = codeTextarea.selectionEnd = s + 2;
-      }
-    };
+    codeTextarea.oninput = () => { clearErrorHighlight(); pushUndoSnapshot(codeTextarea.value, true); updateLineNumbers(); syncCodeToInspectors(); saveCode(codeTextarea.value); };
+    codeTextarea.onscroll = () => { lineNumbers.scrollTop = codeTextarea.scrollTop; syncManualOverlayPosition(); };
+    codeTextarea.onkeydown = e => { if (e.key === 'Tab') { e.preventDefault(); const s = codeTextarea.selectionStart; codeTextarea.value = `${codeTextarea.value.slice(0, s)}  ${codeTextarea.value.slice(codeTextarea.selectionEnd)}`; codeTextarea.selectionStart = codeTextarea.selectionEnd = s + 2; } };
 
-    // Data filler load
     $('btnLoadDataMemory').onclick = () => {
       const vn = $('dfVarName').value.trim(), vv = $('dfVarVal').value.trim();
-      if (vn) {
-        state.memory[vn] = vv === '' ? 0 : /^-?\d+$/.test(vv) ? parseInt(vv, 10) : /^-?\d+\.\d+$/.test(vv) ? parseFloat(vv) : vv;
-        renderInspectors();
-      }
+      if (vn) { state.memory[vn] = vv === '' ? 0 : /^-?\d+$/.test(vv) ? parseInt(vv, 10) : /^-?\d+\.\d+$/.test(vv) ? parseFloat(vv) : vv; renderInspectors(); }
     };
 
-    // Initial Start-up Load
+    window.closeMobileDrawers = () => {
+      if (isMobileView() && (state.paletteOpen || state.inspectorsOpen || state.catalogOpen || (flowEd.open && (flowEd.leftOpen || flowEd.rightOpen)))) {
+        state.paletteOpen = state.inspectorsOpen = state.catalogOpen = false;
+        flowEd.leftOpen = flowEd.rightOpen = false; syncPanelLayout(); return true;
+      }
+      return false;
+    };
+
     loadSettings();
     if (isMobileView()) { state.paletteOpen = state.inspectorsOpen = state.catalogOpen = false; }
     window.addEventListener('resize', () => {
       if (isMobileView()) window.closeMobileDrawers();
-      if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') {
-        if (!flowState.userInteracted) fitFlowchart();
-        else applyFlowTransform();
-      }
+      if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); }
     });
 
     const savedCode = loadSavedCode();
-    codeTextarea.value = (savedCode !== null && savedCode !== '') ? savedCode : CODE_PRESETS[0].code;
+    codeTextarea.value = (savedCode !== null && savedCode !== '') ? savedCode : CODE_PRESETS[1].code;
     undoState.current = codeTextarea.value;
 
     applySavedSizes();
@@ -4368,7 +3874,6 @@ CLOSEFILE "report.txt"`;
     syncCodeToInspectors();
   </script>
 
-  <!-- PWA & Android Dynamic Palette -->
   <script>
     (function() {
       const MAT_KEY = 'pseudo_material_you_v1';
