@@ -160,7 +160,7 @@
       overflow: hidden;
       transition: grid-template-columns 0.32s var(--ease-smooth), grid-template-rows 0.3s var(--ease-smooth);
     }
-    .editor-container { grid-column: 1; grid-row: 1; min-height: 80px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .editor-container { grid-column: 1; grid-row: 1; min-width: 220px; min-height: 80px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     #outputScreenResizer {
       display: flex; grid-column: 2; grid-row: 1;
       width: 0; opacity: 0; pointer-events: none; border: none; overflow: hidden;
@@ -200,7 +200,7 @@
       body.focus-mode .block-palette-panel, body.focus-mode #paletteResizer, body.focus-mode .right-dock, body.focus-mode #rightDockResizer { display: none !important; }
 
       body.focus-mode:not(.screen-open) .center-workspace { grid-template-columns: 1fr 7px var(--focus-col-w); grid-template-rows: 1fr; }
-      body.focus-mode:not(.screen-open) .editor-container { grid-column: 1; grid-row: 1; }
+      body.focus-mode:not(.screen-open) .editor-container { grid-column: 1; grid-row: 1; min-width: 220px; }
       body.focus-mode:not(.screen-open) #consoleResizer { grid-column: 2; grid-row: 1; width: 7px; height: 100%; cursor: col-resize; border-top: none; border-bottom: none; border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
       body.focus-mode:not(.screen-open) #consoleResizer::after { width: 3px; height: 36px; }
       body.focus-mode:not(.screen-open) .console-panel { grid-column: 3; grid-row: 1; height: 100% !important; }
@@ -572,6 +572,7 @@
           <div class="tab-bar-action">
             <button class="btn btn-icon" id="btnCollapseInspectors" style="padding:2px 6px; font-size:10px;">▶</button>
           </div>
+        </div>
         </div>
         <div class="tab-content active" id="tabMemory">
           <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Identifier</th><th>Type</th><th>Value</th></tr></thead><tbody id="memoryTableBody"><tr><td colspan="3" style="text-align:center; color:#64748b;">No variables defined</td></tr></tbody></table></div>
@@ -1785,7 +1786,13 @@ with open("notes.txt", "r") as f:
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault();
           const r = wrap.getBoundingClientRect();
+          if (e.ctrlKey || e.metaKey) {
           zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+          return;
+        }
+        flowState.userInteracted = true;
+        flowState.y -= e.deltaY;
+        applyFlowTransform();
           return;
         }
         flowState.userInteracted = true;

@@ -2993,7 +2993,13 @@ CLOSEFILE "report.txt"`;
       const w = fById('flowchartWrap'), bIn = fById('btnFlowZoomIn'), bOut = fById('btnFlowZoomOut');
       [bIn, bOut, fById('btnFlowFullscreen')].forEach(b => { b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
       bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); }; bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
-      w.addEventListener('wheel', e => { e.preventDefault(); const r = w.getBoundingClientRect(); zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+      w.addEventListener('wheel', e => { e.preventDefault(); const r = w.getBoundingClientRect(); if (e.ctrlKey || e.metaKey) {
+          zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top);
+          return;
+        }
+        flowState.userInteracted = true;
+        flowState.y -= e.deltaY;
+        applyFlowTransform(); }, { passive: false });
       w.addEventListener('pointerdown', e => {
         if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
         const now = Date.now();
@@ -3453,21 +3459,21 @@ CLOSEFILE "report.txt"`;
     const bClR = fById('btnFlowCloseRight'); if (bClR) bClR.onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
 
     // Top-bar capture integration for Fullscreen Flowchart Editor
-    btnClearCode.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
-    btnSwitchText.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('manual'); });
-    btnSwitchBlocks.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('block'); });
-    btnToggleCatalog.addEventListener('click', () => {
+    fById('btnClearCode')?.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
+    fById('btnSwitchText')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('manual'); });
+    fById('btnSwitchBlocks')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('block'); });
+    fById('btnToggleCatalog')?.addEventListener('click', () => {
       if (flowEd.open) {
         flowEd.rightOpen = true;
         syncPanelLayout();
         updateFlowRestorers();
       }
     });
-    [btnRun, btnStep, btnSkipIO].forEach(b => b.addEventListener('click', () => {
+    [fById('btnRun'), fById('btnStep'), fById('btnSkipIO')].forEach(b => b?.addEventListener('click', () => {
       const slot = fById('flowConsoleSlot');
       if (flowEd.open && slot && consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
     }, true));
-    presetMenuContent.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
+    fById('presetMenuContent')?.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
 
     // --- REUSED PARSER & TOKENIZER UTILS ---
     function splitCommaQuotes(str) {
