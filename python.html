@@ -160,7 +160,7 @@
       overflow: hidden;
       transition: grid-template-columns 0.32s var(--ease-smooth), grid-template-rows 0.3s var(--ease-smooth);
     }
-    .editor-container { grid-column: 1; grid-row: 1; min-height: 80px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .editor-container { grid-column: 1; grid-row: 1; min-height: 80px; min-width: 220px; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
     #outputScreenResizer {
       display: flex; grid-column: 2; grid-row: 1;
       width: 0; opacity: 0; pointer-events: none; border: none; overflow: hidden;
@@ -294,50 +294,21 @@
     .inspector-section, .catalog-section { display: flex; flex-direction: column; min-height: 0; overflow: hidden; flex: 1; }
     .inspector-section.collapsed, .catalog-section.collapsed { display: none !important; }
     .tab-bar {
-      display: flex;
-      background: #141416;
-      border-bottom: 1px solid var(--border);
-      height: calc(36px * var(--display-scale));
-      align-items: stretch;
-      flex-shrink: 0;
-      position: relative;
+      display: flex; background: #141416; border-bottom: 1px solid var(--border);
+      height: calc(36px * var(--display-scale)); align-items: stretch; flex-shrink: 0; position: relative;
     }
     .tab-btn-scroll-wrap {
-      display: flex;
-      align-items: stretch;
-      flex: 1;
-      min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
+      display: flex; align-items: stretch; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none;
     }
     .tab-btn-scroll-wrap::-webkit-scrollbar { display: none; }
     .tab-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 9px;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: calc(10.5px * var(--display-scale));
-      font-weight: 600;
-      cursor: pointer;
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: color 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+      display: inline-flex; align-items: center; justify-content: center; padding: 0 12px;
+      background: transparent; border: none; color: var(--text-muted); font-size: calc(11px * var(--display-scale));
+      font-weight: 600; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; flex-shrink: 0;
     }
     .tab-btn.active { color: #fff; border-bottom-color: #fff; background: rgba(255,255,255,0.08); }
     .tab-bar-action {
-      display: flex;
-      align-items: center;
-      padding: 0 6px;
-      border-left: 1px solid var(--border);
-      background: #141416;
-      flex-shrink: 0;
-      z-index: 5;
+      display: flex; align-items: center; padding: 0 6px; border-left: 1px solid var(--border); background: #141416; flex-shrink: 0; z-index: 5;
     }
     .tab-content { flex: 1; display: none; flex-direction: column; overflow: hidden; min-height: 0; }
     .tab-content.active { display: flex; }
@@ -572,6 +543,7 @@
           <div class="tab-bar-action">
             <button class="btn btn-icon" id="btnCollapseInspectors" style="padding:2px 6px; font-size:10px;">▶</button>
           </div>
+        </div>
         </div>
         <div class="tab-content active" id="tabMemory">
           <div class="inspector-table-wrap"><table class="data-table"><thead><tr><th>Identifier</th><th>Type</th><th>Value</th></tr></thead><tbody id="memoryTableBody"><tr><td colspan="3" style="text-align:center; color:#64748b;">No variables defined</td></tr></tbody></table></div>
@@ -1864,14 +1836,14 @@ with open("notes.txt", "r") as f:
 
       const H = 42;
       const formattedItems = items.map(it => {
-        const maxLen = 24;
+        const maxLen = 25;
         const disp = it.t.length > maxLen ? it.t.slice(0, maxLen - 1) + '…' : it.t;
         return { ...it, disp, tw: measureFlowText(disp) };
       });
 
-      let maxTw = 120;
-      formattedItems.forEach(it => { maxTw = Math.max(maxTw, it.tw + 44); });
-      const W = Math.min(260, Math.max(150, Math.ceil(maxTw)));
+      let maxTw = 130;
+      formattedItems.forEach(it => { maxTw = Math.max(maxTw, it.tw + 48); });
+      const W = Math.min(260, Math.max(160, Math.ceil(maxTw)));
       const cx = Math.ceil(40 + W / 2), stepY = H + 26;
       let y = 20;
       const parts = [];
@@ -1880,7 +1852,6 @@ with open("notes.txt", "r") as f:
         parts.push(`<rect x="${px - W / 2}" y="${py}" width="${W}" height="${H}" rx="${H / 2}" fill="${bg}" stroke="${border}" stroke-width="1.6"/><text x="${px}" y="${py + H / 2 + 3.5}" fill="#f8fafc" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(txt)}</text>`);
       };
 
-      // Strictly 90-degree straight lines
       const pushOrthoArrow = (x1, y1, x2, y2) => {
         let d = '';
         if (Math.abs(x1 - x2) <= 1) {

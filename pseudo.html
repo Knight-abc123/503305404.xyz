@@ -1910,7 +1910,7 @@ CLOSEFILE "report.txt"`;
     btnMobileAddBlock.addEventListener('click', () => setPaletteOpen(true));
     btnToggleRightPanel.addEventListener('click', () => setInspectorsOpen(flowEd.open ? !flowEd.rightOpen : !state.inspectorsOpen));
     btnCollapseInspectors.addEventListener('click', () => setInspectorsOpen(false));
-    btnToggleCatalog.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
+    fById('btnToggleCatalog')?.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
     btnCollapseCatalog.addEventListener('click', () => setCatalogOpen(false));
 
     mobileBackdrop.addEventListener('click', () => {
@@ -2076,15 +2076,15 @@ CLOSEFILE "report.txt"`;
       const out = [], st = []; let indent = 0;
       for (const line of expanded) {
         const u = line.toUpperCase();
-        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(u)) { if (st.length) st.pop(); indent = Math.max(0, indent - 1); }
+        if (/^(ENDIF|ENDWHILE|NEXT\b|UNTIL\b|ENDPROCEDURE|ENDFUNCTION)/i.test(u)) { if (stack.length) stack.pop(); indent = Math.max(0, indent - 1); }
         else if (/^(ELSEIF\b|ELSE\b)/i.test(u)) indent = Math.max(0, indent - 1);
-        else if (/^ENDCASE\b/i.test(u)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } if (st[st.length - 1] === 'CASE') { st.pop(); indent = Math.max(0, indent - 1); } }
-        else if ((st[st.length - 1] === 'CASE' || st[st.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (st[st.length - 1] === 'CASE_BRANCH') { st.pop(); indent = Math.max(0, indent - 1); } }
+        else if (/^ENDCASE\b/i.test(u)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } if (stack[stack.length - 1] === 'CASE') { stack.pop(); indent = Math.max(0, indent - 1); } }
+        else if ((stack[stack.length - 1] === 'CASE' || stack[stack.length - 1] === 'CASE_BRANCH') && isCaseBranchLine(line)) { if (stack[stack.length - 1] === 'CASE_BRANCH') { stack.pop(); indent = Math.max(0, indent - 1); } }
         out.push('  '.repeat(indent) + line);
         if (/^CASE\s+OF\b/i.test(u)) { st.push('CASE'); indent++; }
         else if (st[st.length - 1] === 'CASE' && isCaseBranchLine(line)) { if (!getCaseBranchBody(line)) { st.push('CASE_BRANCH'); indent++; } }
         else if (/^(IF\b.*THEN$|ELSEIF\b.*THEN$|ELSE$)/i.test(u)) { if (!/^ELSE/i.test(u)) st.push('IF'); indent++; }
-        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(u)) { st.push('BLOCK'); indent++; }
+        else if (/^(FOR\b|WHILE\b.*DO$|REPEAT$|PROCEDURE\b|FUNCTION\b)/i.test(u)) { stack.push('BLOCK'); indent++; }
       }
       return out.join('\n');
     }
@@ -2435,7 +2435,7 @@ CLOSEFILE "report.txt"`;
       if (flowEd.open) flowEd.setCodeViewMode('block');
       saveSettings();
     }
-    btnSwitchText.addEventListener('click', switchToManual); btnSwitchBlocks.addEventListener('click', switchToBlocks);
+    fById('btnSwitchText')?.addEventListener('click', switchToManual); fById('btnSwitchBlocks')?.addEventListener('click', switchToBlocks);
 
     function transpileExprToPython(expr) {
       const strs = [];
@@ -2525,8 +2525,12 @@ CLOSEFILE "report.txt"`;
       if (d1 === 'bottom' && d2 === 'top' && y2 >= y1 + 12) {
         if (Math.abs(x1 - x2) <= 3) pts.push([x1, y2]);
         else { const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]); }
-      } else if ((d1 === 'right' || d1 === 'left') && d2 === 'top' && y2 >= y1 + 6 && ((d1 === 'right' && x2 >= x1 + 10) || (d1 === 'left' && x2 <= x1 - 10))) {
-        pts.push([x2, y1], [x2, y2]);
+      } else if (d1 === 'right' && d2 === 'top' && y2 >= y1 + 6) {
+        const rx = Math.max(x1 + 24, x2 + 24);
+        pts.push([rx, y1], [rx, y2 - 14], [x2, y2 - 14], [x2, y2]);
+      } else if (d1 === 'left' && d2 === 'top' && y2 >= y1 + 6) {
+        const lx = Math.min(x1 - 24, x2 - 24);
+        pts.push([lx, y1], [lx, y2 - 14], [x2, y2 - 14], [x2, y2]);
       } else if (d2 === 'left' && (y2 <= y1 || d1 === 'left' || d1 === 'bottom')) {
         const sy = y1 + (d1 === 'bottom' ? stub : 0);
         if (d1 === 'bottom') pts.push([x1, sy]);
@@ -2784,7 +2788,7 @@ CLOSEFILE "report.txt"`;
             }
             emit(`IF ${cond} THEN`); if (yesE) { indent++; walk(yesE.toId, stop); indent = Math.max(0, indent-1); } emit('ENDIF'); break;
           }
-          if (backTargets.has(cur)) {
+          if (backTargets.has(cur) && n.type !== 'sub' && n.type !== 'decision' && !/^FOR\b/i.test(n.text)) {
             emit('REPEAT'); indent++; emit(n.text); cur = outs[0]?.toId || null;
             while (cur && !stop.has(cur) && !used.has(cur) && guard++ < 250) {
               const cn = nMap[cur]; if (!cn) break; const couts = outMap[cur] || [];
