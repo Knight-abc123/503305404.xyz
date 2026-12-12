@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pseudo-ide-v20';
+const CACHE_NAME = 'pseudo-ide-v21';
 const ASSETS = ['/pseudo', '/pseudo-manifest.json', '/images/pseudo-favicon.png?v=2'];
 
 self.addEventListener('install', (e) => {
@@ -18,7 +18,7 @@ self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname !== '/pseudo' && url.pathname !== '/pseudo-manifest.json' && !url.pathname.includes('pseudo-favicon')) return;
+  if (url.pathname !== '/pseudo' && url.pathname !== '/pseudo.html' && url.pathname !== '/pseudo-manifest.json' && !url.pathname.includes('pseudo-favicon')) return;
 
   e.respondWith(
     fetch(e.request, { cache: 'no-cache' })

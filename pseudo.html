@@ -1845,6 +1845,11 @@ CLOSEFILE "report.txt"`;
         if (typeof saved.speed === 'number') state.speed = Math.max(10, Math.min(600, saved.speed));
         if (typeof saved.activeTab === 'string' && $(saved.activeTab)) state.activeTab = saved.activeTab;
         if (saved.sizes && typeof saved.sizes === 'object') state.sizes = { ...state.sizes, ...saved.sizes };
+        state.sizes.paletteWidth = Math.max(160, Math.min(500, Number(state.sizes.paletteWidth) || DEFAULT_PALETTE_WIDTH));
+        state.sizes.rightDockWidth = Math.max(200, Math.min(700, Number(state.sizes.rightDockWidth) || DEFAULT_RIGHT_WIDTH));
+        state.sizes.consoleHeight = Math.max(95, Math.min(600, Number(state.sizes.consoleHeight) || 225));
+        state.sizes.inspectorSplitRatio = Math.max(0.15, Math.min(0.85, Number(state.sizes.inspectorSplitRatio) || 0.5));
+        state.sizes.displayScale = Math.max(0.8, Math.min(1.5, Number(state.sizes.displayScale) || 1));
         chkDeclarations.checked = state.declarationsRequired;
         speedSlider.value = state.speed;
         document.querySelectorAll('.tab-btn, .tab-content').forEach(x => x.classList.remove('active'));
@@ -1891,7 +1896,7 @@ CLOSEFILE "report.txt"`;
     }
 
     function setPaletteOpen(open) {
-      if (flowEd.open) { if (open && isMobileView()) flowEd.rightOpen = false; flowEd.leftOpen = open; syncPanelLayout(); return; }
+      if (flowEd.open) { if (open && isMobileView()) flowEd.rightOpen = false; flowEd.leftOpen = open; if (open) $('flowLeftSidebar').style.width = ''; syncPanelLayout(); return; }
       if (open && state.focus) setFocusMode(false);
       if (open && isMobileView()) { state.inspectorsOpen = false; state.catalogOpen = false; }
       state.paletteOpen = open;
@@ -1899,7 +1904,7 @@ CLOSEFILE "report.txt"`;
       syncPanelLayout(); saveSettings();
     }
     function setInspectorsOpen(open) {
-      if (flowEd.open) { if (open && isMobileView()) flowEd.leftOpen = false; flowEd.rightOpen = open; syncPanelLayout(); return; }
+      if (flowEd.open) { if (open && isMobileView()) flowEd.leftOpen = false; flowEd.rightOpen = open; if (open) $('flowRightSidebar').style.width = ''; syncPanelLayout(); return; }
       if (open && state.focus) setFocusMode(false);
       const wasOpen = state.inspectorsOpen, rightWasClosed = !state.inspectorsOpen && !state.catalogOpen;
       if (open && isMobileView()) state.paletteOpen = false;
@@ -2126,7 +2131,7 @@ CLOSEFILE "report.txt"`;
       if (/^ENDIF$/i.test(upper)) return { type: 'sel-block', kind: 'KEYWORD', label: 'ENDIF' };
       if (/^CASE\s+OF\b/i.test(line)) return { type: 'sel-block', kind: 'PREFIX', label: 'CASE OF' };
       if (/^ENDCASE$/i.test(upper)) return { type: 'sel-block', kind: 'KEYWORD', label: 'ENDCASE' };
-      if ((inCase && isCaseBranchLine(line)) || line === ':') return { type: 'sel-block', kind: 'CASE_BRANCH', label: '' };
+      if ((inCase && isCaseBranchLine(line)) || line === ':' || /^OTHERWISE\s*:/i.test(line)) return { type: 'sel-block', kind: 'CASE_BRANCH', label: '' };
       if (/^FOR\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX', label: 'FOR' };
       if (/^NEXT\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX', label: 'NEXT' };
       if (/^WHILE\b/i.test(line)) return { type: 'iter-block', kind: 'PREFIX_SUFFIX', label: 'WHILE', suffix: 'DO' };
@@ -2300,7 +2305,7 @@ CLOSEFILE "report.txt"`;
       actions.querySelector('.btn-up').onclick = () => { if (block.previousElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block, block.previousElementSibling); syncBlocksToText(true); } };
       actions.querySelector('.btn-down').onclick = () => { if (block.nextElementSibling?.classList.contains('stack-block')) { logicStack.insertBefore(block.nextElementSibling, block); syncBlocksToText(true); } };
       actions.querySelector('.del').onclick = () => { block.remove(); syncBlocksToText(true); };
-      block.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { clearErrorHighlight(); syncBlocksToText(false); }));
+      block.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { clearErrorHighlight(); syncBlocksToText(false, true); }));
       attachPointerDragForStackBlock(handle, block);
       return block;
     }
@@ -2338,7 +2343,7 @@ CLOSEFILE "report.txt"`;
       }
     }
 
-    const pDrag = { active: false, mode: null, code: '', sourceBlock: null, cloneEl: null, placeholderEl: null, startX: 0, startY: 0, started: false, hoveredCaseBody: null };
+    const pDrag = { active: false, mode: null, code: '', sourceBlock: null, cloneEl: null, placeholderEl: null, startX: 0, startY: 0, started: false, justDragged: false, hoveredCaseBody: null };
     function createPlaceholder(nested = false, label = 'Drop block here') { const el = document.createElement('div'); el.className = 'drop-slot-placeholder' + (nested ? ' nested' : ''); el.textContent = label; return el; }
     function clearDragVisuals() { if (pDrag.cloneEl) { pDrag.cloneEl.remove(); pDrag.cloneEl = null; } if (pDrag.placeholderEl) { pDrag.placeholderEl.remove(); pDrag.placeholderEl = null; } if (pDrag.hoveredCaseBody) { pDrag.hoveredCaseBody.classList.remove('drop-hover'); pDrag.hoveredCaseBody = null; } if (pDrag.sourceBlock) pDrag.sourceBlock.classList.remove('dragging-source'); }
     function updateDropSlotPosition(cx, cy) {
@@ -2389,7 +2394,8 @@ CLOSEFILE "report.txt"`;
       function onEnd() {
         window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onEnd); window.removeEventListener('pointercancel', onEnd);
         const was = pDrag.started, ph = pDrag.placeholderEl, hc = pDrag.hoveredCaseBody, src = pDrag.sourceBlock;
-        pDrag.active = false;
+        pDrag.active = false; pDrag.started = false;
+        if (was) { pDrag.justDragged = true; setTimeout(() => { pDrag.justDragged = false; }, 0); }
         if (!was) { clearDragVisuals(); return; }
         if (ph && ph.parentNode) {
           if (hc) {
@@ -2415,7 +2421,7 @@ CLOSEFILE "report.txt"`;
       const code = item.getAttribute('data-code'), addBtn = item.querySelector('.palette-add-btn');
       addBtn.addEventListener('click', e => { e.stopPropagation(); insertCodeAtTarget(code); if (isMobileView()) setPaletteOpen(false); });
       item.addEventListener('pointerdown', e => { if (e.target.closest('.palette-add-btn') || (e.button !== 0 && e.pointerType === 'mouse') || (isMobileView() && e.pointerType === 'touch')) return; startPointerDragSession('palette', code, null, e.clientX, e.clientY, code); });
-      item.addEventListener('click', e => { if (e.target.closest('.palette-add-btn') || pDrag.started) return; insertCodeAtTarget(code); if (isMobileView()) setPaletteOpen(false); });
+      item.addEventListener('click', e => { if (e.target.closest('.palette-add-btn') || pDrag.justDragged) return; insertCodeAtTarget(code); if (isMobileView()) setPaletteOpen(false); });
     });
 
     function insertCodeAtTarget(code) {
@@ -2434,7 +2440,7 @@ CLOSEFILE "report.txt"`;
     }
 
     function switchToManual() {
-      if (state.mode === 'block') syncBlocksToText(false);
+      if (state.mode === 'block' && !flowEd.open) syncBlocksToText(false);
       state.mode = 'manual'; btnSwitchText.classList.add('active'); btnSwitchBlocks.classList.remove('active');
       textEditorWrap.style.display = 'flex'; blockEditorWrap.style.display = 'none';
       updateLineNumbers(); applyHighlights(); syncCodeToInspectors();
@@ -2811,7 +2817,7 @@ CLOSEFILE "report.txt"`;
     const flowEd = {
       open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
       nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
-      zoom: 1, panX: 0, panY: 0, undoStack: [], nid: 500
+      zoom: 1, panX: 0, panY: 0, undoStack: [], nid: 500, dirty: false
     };
     const flowOverlay = fById('flowEditorOverlay'), flowCanvasWrap = fById('flowCanvasWrap'), flowStage = fById('flowEditorStage'), flowSvg = fById('flowEditorSvg');
     const snap20 = v => Math.round(v / 20) * 20;
@@ -2950,6 +2956,7 @@ CLOSEFILE "report.txt"`;
     };
 
     flowEd.syncCodeFromGraph = function() {
+      flowEd.dirty = true;
       const code = graphToPseudocode(flowEd.nodes, flowEd.edges);
       codeTextarea.value = code; saveCode(code); undoState.current = code;
       updateLineNumbers(); renderTextToBlocks(code); pythonCodeView.textContent = convertPseudocodeToPython(code);
@@ -2987,6 +2994,8 @@ CLOSEFILE "report.txt"`;
     const fcTa = fById('flowCodeTa');
     if (fcTa) fcTa.oninput = e => {
       codeTextarea.value = e.target.value; saveCode(e.target.value); pushUndoSnapshot(e.target.value, true);
+      updateLineNumbers(); if (state.mode === 'block') renderTextToBlocks(e.target.value);
+      pythonCodeView.textContent = convertPseudocodeToPython(e.target.value);
       flowEd.reloadFromCode(false);
     };
 
@@ -3036,6 +3045,7 @@ CLOSEFILE "report.txt"`;
       flowEd.render(); flowEd.syncCodeFromGraph(); fitFlowEd();
     };
     flowEd.reloadFromCode = function(doFit = true) {
+      flowEd.dirty = false;
       const g = buildFlowGraphFromCode(codeTextarea.value, state.sizes.displayScale || 1);
       flowEd.nodes = g.nodes; flowEd.edges = g.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
       flowEd.render(); flowEd.renderSideCode(); if (doFit) fitFlowEd();
@@ -3183,6 +3193,7 @@ CLOSEFILE "report.txt"`;
     document.querySelectorAll('.flow-symbol-card').forEach(card => {
       const fType = card.dataset.flowType;
       card.addEventListener('pointerdown', e => {
+        if (e.button !== 0 && e.pointerType === 'mouse') return;
         const sx = e.clientX, sy = e.clientY; let started = false, clone = null;
         const move = ev => {
           if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
@@ -3192,7 +3203,7 @@ CLOSEFILE "report.txt"`;
           if (started) { ev.preventDefault(); clone.style.left = ev.clientX + 'px'; clone.style.top = ev.clientY + 'px'; }
         };
         const up = ev => {
-          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel);
           if (clone) clone.remove();
           if (!started) {
             const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId) || flowEd.nodes[flowEd.nodes.length - 1];
@@ -3231,16 +3242,17 @@ CLOSEFILE "report.txt"`;
     if (_bR) _bR.onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
 
     flowEd.openEditor = function() {
-      flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = [];
+      flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = []; flowEd.dirty = false;
       if (flowOverlay) flowOverlay.classList.add('open');
-      flowEd.setCodeViewMode(state.mode);
-      flowEd.reloadFromCode(true);
       syncPanelLayout();
+      flowEd.setCodeViewMode(state.mode);
+      flowEd.reloadFromCode(false);
+      requestAnimationFrame(() => fitFlowEd());
       updateFlowRestorers();
     };
     flowEd.close = function() {
       if (!flowEd.open) return;
-      flowEd.syncCodeFromGraph();
+      if (flowEd.dirty) flowEd.syncCodeFromGraph();
       const fcr = fById('flowConsoleResizer'); if (fcr) fcr.style.display = 'none';
       if (consolePanel.parentNode !== centerWorkspace) centerWorkspace.appendChild(consolePanel);
       consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`;
@@ -3358,7 +3370,9 @@ CLOSEFILE "report.txt"`;
               if (idx < toks.length && toks[idx].type === 'PUNCT' && toks[idx].val === ',') idx++;
             }
             if (idx < toks.length) idx++;
-            if (up === 'ROUND') return Number((args[0] ?? 0).toFixed(args[1] ?? 0));
+            if (up === 'ROUND') return Number(Number(args[0] ?? 0).toFixed(Number(args[1] ?? 0)));
+            if (up === 'LEFT') return String(args[0] ?? '').substring(0, args[1] || 0);
+            if (up === 'RIGHT') { const st = String(args[0] ?? ''); return st.substring(Math.max(0, st.length - (args[1] || 0))); }
             if (up === 'RANDOM') return Math.random();
             if (up === 'INT') return Math.trunc(Number(args[0]) || 0);
             if (up === 'REAL') return Number(args[0]) || 0;
@@ -3427,9 +3441,13 @@ CLOSEFILE "report.txt"`;
         }
         return v;
       }
+      function parseNot() {
+        if (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'NOT') { idx++; return !parseNot(); }
+        return parseRel();
+      }
       function parseAnd() {
-        let v = parseRel();
-        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'AND') { idx++; v = Boolean(v && parseRel()); }
+        let v = parseNot();
+        while (idx < toks.length && toks[idx].type === 'OP' && toks[idx].val === 'AND') { idx++; v = Boolean(v && parseNot()); }
         return v;
       }
       function parseOr() {
@@ -3519,6 +3537,18 @@ CLOSEFILE "report.txt"`;
             const top = localLoops[localLoops.length - 1];
             if (top && top.type === 'REPEAT' && !cond) { lpc = top.startLine + 1; continue; }
             if (top && top.type === 'REPEAT') localLoops.pop();
+            lpc++; continue;
+          }
+          if (/^RETURN$/i.test(u)) break;
+          if (/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i.test(stmt)) {
+            const cm = stmt.match(/^CALL\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)/i), ra = splitCommaQuotes(cm[2]);
+            if (state.program.procedures[cm[1]]) runSubroutineSync(state.program.procedures[cm[1]], ra.map(a => evalExpression(a, lpc)), ra, lpc);
+            lpc++; continue;
+          }
+          if (/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/.test(stmt)) {
+            const am = stmt.match(/^([a-zA-Z_]\w*)\[([^\]]+)\]\s*(?:<-|<--)\s*(.+)$/);
+            const inds = splitCommaQuotes(am[2]).map(e => evalExpression(e, lpc));
+            if (state.arrays[am[1]]) state.arrays[am[1]].data[inds.map(Math.round).join(',')] = evalExpression(am[3], lpc);
             lpc++; continue;
           }
           if (stmt.includes('<-') || stmt.includes('<--')) {
@@ -3699,7 +3729,7 @@ CLOSEFILE "report.txt"`;
         stateChanges = `CONSTANT ${m[1]} = ${JSON.stringify(state.memory[m[1]])}`; state.pc++;
       } else if (/^INPUT\s+(.+)$/i.test(line)) {
         isIO = true;
-        const vNames = line.match(/^INPUT\s+(.+)$/i)[1].split(',').map(s => s.trim()).filter(Boolean);
+        const vNames = splitCommaQuotes(line.match(/^INPUT\s+(.+)$/i)[1]).map(s => s.trim()).filter(Boolean);
         for (const vn of vNames) {
           const valStr = await awaitConsoleInput();
           let parsed = valStr;
@@ -3881,13 +3911,13 @@ CLOSEFILE "report.txt"`;
     }
 
     btnRun.onclick = () => {
-      if (state.mode === 'block') syncBlocksToText(false);
+      if (state.mode === 'block' && !flowEd.open) syncBlocksToText(false);
       if (state.running && !state.paused) { state.paused = true; setRunStatus('PAUSED', 'paused'); btnRun.textContent = '▶ Resume'; return; }
       if (state.running && state.paused) { state.paused = false; setRunStatus('RUNNING'); btnRun.textContent = '⏸ Pause'; btnRun.className = 'btn btn-warning'; runProgramLoop(state.executionId); return; }
       resetAllExecution(false); state.running = true; setRunStatus('RUNNING'); btnRun.textContent = '⏸ Pause'; btnRun.className = 'btn btn-warning'; runProgramLoop(state.executionId);
     };
     btnStep.onclick = async () => {
-      if (state.mode === 'block') syncBlocksToText(false);
+      if (state.mode === 'block' && !flowEd.open) syncBlocksToText(false);
       if (!state.running) { resetAllExecution(false); state.running = true; state.paused = true; }
       setRunStatus('STEP', 'paused');
       try { await stepExecution(state.executionId); }
@@ -3899,7 +3929,13 @@ CLOSEFILE "report.txt"`;
         }
       }
     };
-    btnSkipIO.onclick = () => { state.skipToIO = true; if (!state.running || state.paused) { state.paused = false; if (!state.running) { resetAllExecution(false); state.running = true; } btnRun.textContent = '⏸ Pause'; runProgramLoop(state.executionId); } };
+    btnSkipIO.onclick = () => {
+      if (state.mode === 'block' && !flowEd.open) syncBlocksToText(false);
+      if (!state.running) { resetAllExecution(false); state.running = true; }
+      state.paused = false; state.skipToIO = true;
+      setRunStatus('RUNNING'); btnRun.textContent = '⏸ Pause'; btnRun.className = 'btn btn-warning';
+      runProgramLoop(state.executionId);
+    };
 
     function resetAllExecution(clearCon = false) {
       state.executionId++; state.running = state.paused = state.skipToIO = false; state.pc = 0; state.program = null;
@@ -3946,7 +3982,7 @@ CLOSEFILE "report.txt"`;
         updateLineNumbers(); if (state.mode === 'block') renderTextToBlocks(p.code); syncCodeToInspectors();
       };
     });
-    btnPresetMenu.onclick = e => { e.stopPropagation(); fileMenuDropdown.classList.remove('show'); const r = btnPresetMenu.getBoundingClientRect(); presetMenuContent.style.top = `${r.bottom + 5}px`; presetMenuContent.style.left = `${r.left}px`; presetDropdown.classList.toggle('show'); };
+    btnPresetMenu.onclick = e => { e.stopPropagation(); fileMenuDropdown.classList.remove('show'); const r = btnPresetMenu.getBoundingClientRect(); presetMenuContent.style.top = `${r.bottom + 5}px`; presetMenuContent.style.left = `${Math.max(8, Math.min(window.innerWidth - 228, r.left))}px`; presetDropdown.classList.toggle('show'); };
     btnFileMenu.onclick = e => { e.stopPropagation(); presetDropdown.classList.remove('show'); const r = btnFileMenu.getBoundingClientRect(); fileMenuContent.style.top = `${r.bottom + 5}px`; fileMenuContent.style.left = `${Math.max(8, r.right - 190)}px`; fileMenuDropdown.classList.toggle('show'); };
     window.addEventListener('click', () => { presetDropdown.classList.remove('show'); fileMenuDropdown.classList.remove('show'); });
 
@@ -3981,6 +4017,7 @@ CLOSEFILE "report.txt"`;
 
     loadSettings();
     if (isMobileView()) { state.paletteOpen = state.inspectorsOpen = state.catalogOpen = false; }
+    else if (state.focus) { document.body.classList.add('focus-mode'); btnFocus.classList.add('active-toggle'); }
     window.addEventListener('resize', () => {
       if (isMobileView()) window.closeMobileDrawers();
       if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); }
