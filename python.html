@@ -1638,69 +1638,6 @@ with open("notes.txt", "r") as f:
       if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
     }
 
-      svg.innerHTML = '';
-      if (!nodes.length) {
-        flowState.svgW = 300; flowState.svgH = 120;
-        svg.setAttribute('width', '300'); svg.setAttribute('height', '120'); svg.setAttribute('viewBox', '0 0 300 120');
-        svg.innerHTML = '<text x="150" y="64" fill="#64748b" font-size="12" text-anchor="middle">Write Python code to view flowchart</text>';
-        if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
-        return;
-      }
-
-      const indents = computePythonFlowIndents(nodes), H = 44;
-      let maxOtherW = Math.max(measureFlowText('START'), measureFlowText('STOP')), maxDiamondW = 0;
-
-      const typedNodes = nodes.map((n, idx) => {
-        const t = n.t, tw = measureFlowText(t);
-        let shape = 'rect', bg = '#0f2942', border = '#60a5fa';
-        if (/^(if|elif|while)\b/.test(t) && t.endsWith(':')) shape = 'diamond';
-        else if (/^print\s*\(/.test(t) || /^[a-zA-Z_]\w*\s*=\s*(?:(?:int|float|str)\(\s*)?input\s*\(/.test(t) || /^with\s+open\b/.test(t) || /\.(?:write|read|readlines)\s*\(/.test(t)) { shape = 'io'; bg = '#064e3b'; border = '#34d399'; }
-        else if (/^turtle\./.test(t)) { shape = 'io'; bg = '#0c2d48'; border = '#38bdf8'; }
-        else if (/^(for|def)\b/.test(t) || /^return\b/.test(t) || /^(break|continue)$/.test(t)) { shape = 'sub'; bg = '#31102f'; border = '#fb7185'; }
-        else if (/^else\s*:/.test(t) || /^(import|from)\s+/.test(t)) { bg = '#1e293b'; border = '#64748b'; }
-        if (shape === 'diamond') maxDiamondW = Math.max(maxDiamondW, tw); else maxOtherW = Math.max(maxOtherW, tw);
-        return { ...n, indent: indents[idx], shape, bg, border };
-      });
-
-      const W = Math.max(220, Math.ceil(maxOtherW + 58), Math.ceil((maxDiamondW + 30) / 0.64));
-      const indentStep = 14, maxOff = typedNodes.reduce((m, n) => Math.max(m, n.indent * indentStep), 0);
-      const cx = Math.ceil(24 + W / 2), svgW = Math.ceil(cx + maxOff + W / 2 + 24), stepY = H + 24;
-      let y = 20;
-      const parts = [];
-      const pushArrow = (x1, y1, x2, y2) => parts.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#64748b" stroke-width="1.5"/><polygon points="${x2},${y2} ${x2 - 4},${y2 - 6} ${x2 + 4},${y2 - 6}" fill="#94a3b8"/>`);
-      const pushPill = (px, py, txt, bg, border) => parts.push(`<rect x="${px - W/2}" y="${py}" width="${W}" height="${H}" rx="${H/2}" fill="${bg}" stroke="${border}" stroke-width="1.6"/><text x="${px}" y="${py + H/2 + 3.5}" fill="#f8fafc" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(txt)}</text>`);
-
-      pushPill(cx, y, 'START', '#581c87', '#a855f7');
-      let prevX = cx, prevBottom = y + H;
-      y += stepY;
-
-      typedNodes.forEach(n => {
-        const x = cx + n.indent * indentStep, isErr = n.i === state.errorLineIdx, isActive = !isErr && n.i === state.execLineIdx;
-        pushArrow(prevX, prevBottom, x, y);
-        if (n.shape === 'io') {
-          const pts = `${x - W/2 + 14},${y} ${x + W/2},${y} ${x + W/2 - 14},${y + H} ${x - W/2},${y + H}`;
-          parts.push(`<polygon points="${pts}" fill="${isErr ? '#7f1d1d' : n.bg}" stroke="${isErr ? '#ef4444' : (isActive ? '#fff' : n.border)}" stroke-width="${isErr || isActive ? 2.5 : 1.5}"/><text x="${x}" y="${y + H/2 + 3.5}" fill="#f8fafc" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(n.t)}</text>`);
-        } else if (n.shape === 'diamond') {
-          const pts = `${x},${y} ${x + W/2},${y + H/2} ${x},${y + H} ${x - W/2},${y + H/2}`;
-          parts.push(`<polygon points="${pts}" fill="${isErr ? '#7f1d1d' : '#78350f'}" stroke="${isErr ? '#ef4444' : (isActive ? '#fff' : '#fbbf24')}" stroke-width="${isErr || isActive ? 2.5 : 1.5}"/><text x="${x}" y="${y + H/2 + 3.5}" fill="#ffffff" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(n.t)}</text>`);
-        } else if (n.shape === 'sub') {
-          const st = isErr ? '#ef4444' : (isActive ? '#fff' : n.border);
-          parts.push(`<rect x="${x - W/2}" y="${y}" width="${W}" height="${H}" rx="6" fill="${isErr ? '#7f1d1d' : n.bg}" stroke="${st}" stroke-width="${isErr || isActive ? 2.5 : 1.5}"/><line x1="${x - W/2 + 10}" y1="${y}" x2="${x - W/2 + 10}" y2="${y + H}" stroke="${st}" stroke-width="1"/><line x1="${x + W/2 - 10}" y1="${y}" x2="${x + W/2 - 10}" y2="${y + H}" stroke="${st}" stroke-width="1"/><text x="${x}" y="${y + H/2 + 3.5}" fill="#f8fafc" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(n.t)}</text>`);
-        } else {
-          parts.push(`<rect x="${x - W/2}" y="${y}" width="${W}" height="${H}" rx="6" fill="${isErr ? '#7f1d1d' : n.bg}" stroke="${isErr ? '#ef4444' : (isActive ? '#fff' : n.border)}" stroke-width="${isErr || isActive ? 2.5 : 1.5}"/><text x="${x}" y="${y + H/2 + 3.5}" fill="#e2e8f0" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(n.t)}</text>`);
-        }
-        prevX = x; prevBottom = y + H; y += stepY;
-      });
-
-      pushArrow(prevX, prevBottom, cx, y);
-      pushPill(cx, y, 'STOP', '#3b0764', '#c084fc');
-      const svgH = y + H + 24;
-      flowState.svgW = svgW; flowState.svgH = svgH;
-      svg.setAttribute('width', String(svgW)); svg.setAttribute('height', String(svgH)); svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
-      svg.innerHTML = parts.join('');
-      if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
-    }
-
     function syncAll() { 
       renderFlowchart(); 
       applyHighlights(); 
