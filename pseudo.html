@@ -1094,7 +1094,7 @@
     .flow-hint-pill { position: absolute; bottom: 12px; left: 12px; z-index: 15; background: rgba(24,24,27,0.92); border: 1px solid var(--border); color: var(--text-muted); padding: 6px 11px; border-radius: 8px; font-size: calc(10.5px * var(--display-scale)); pointer-events: none; max-width: calc(100% - 140px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .flow-restore-btn {
-      z-index: 100 !important;
+      z-index: 25 !important;
       pointer-events: auto !important;
       position: absolute; top: 12px;
       background: rgba(24, 24, 27, 0.94); border: 1px solid var(--border);
@@ -1139,6 +1139,8 @@
     }
 
     .mobile-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 70; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease-smooth), visibility 0s linear 0.22s; }
+    .flow-mobile-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,0.65); z-index: 70; visibility: hidden; opacity: 0; pointer-events: none; transition: opacity 0.22s var(--ease-smooth), visibility 0s linear 0.22s; }
+    .flow-mobile-backdrop.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.22s var(--ease-smooth), visibility 0s; }
     .mobile-backdrop.active { visibility: visible; opacity: 1; pointer-events: auto; transition: opacity 0.22s var(--ease-smooth), visibility 0s; }
 
     @media (max-width: 860px) {
@@ -1492,6 +1494,7 @@
 
     <!-- FULLSCREEN INTERACTIVE FLOWCHART EDITOR OVERLAY -->
     <div class="flow-editor-overlay" id="flowEditorOverlay">
+      <div class="flow-mobile-backdrop" id="flowMobileBackdrop"></div>
       <aside class="flow-left-sidebar" id="flowLeftSidebar">
         <div class="panel-top-header">
           <span>Flowchart Symbols</span>
@@ -1781,10 +1784,15 @@ CLOSEFILE "report.txt"`;
 
     function isMobileView() { return window.matchMedia('(max-width: 860px)').matches || window.innerWidth <= 860; }
     function updateMobileBackdrop() {
-      if (!isMobileView()) { mobileBackdrop.classList.remove('active'); return; }
-      const anyFlow = flowEd.open && (flowEd.leftOpen || flowEd.rightOpen);
-      const anyDrawer = (!flowEd.open && (state.paletteOpen || state.inspectorsOpen || state.catalogOpen)) || anyFlow;
-      mobileBackdrop.classList.toggle('active', anyDrawer);
+      const fmb = fById('flowMobileBackdrop');
+      if (!isMobileView()) { mobileBackdrop.classList.remove('active'); if (fmb) fmb.classList.remove('active'); return; }
+      if (flowEd.open) {
+        mobileBackdrop.classList.remove('active');
+        if (fmb) fmb.classList.toggle('active', flowEd.leftOpen || flowEd.rightOpen);
+      } else {
+        if (fmb) fmb.classList.remove('active');
+        mobileBackdrop.classList.toggle('active', state.paletteOpen || state.inspectorsOpen || state.catalogOpen);
+      }
     }
 
     function saveSettings() {
@@ -1917,6 +1925,7 @@ CLOSEFILE "report.txt"`;
     btnToggleCatalog.addEventListener('click', () => setCatalogOpen(!state.catalogOpen));
     btnCollapseCatalog.addEventListener('click', () => setCatalogOpen(false));
 
+    fById('flowMobileBackdrop')?.addEventListener('click', () => { flowEd.leftOpen = false; flowEd.rightOpen = false; syncPanelLayout(); });
     mobileBackdrop.addEventListener('click', () => {
       if (isMobileView()) {
         if (flowEd.open) { flowEd.leftOpen = flowEd.rightOpen = false; syncPanelLayout(); }
@@ -3047,7 +3056,15 @@ CLOSEFILE "report.txt"`;
         }
       }
       flowEd.selectedNodeId = n.id; flowEd.selectedEdgeId = null;
+      if (flowCanvasWrap) {
+        const vw = flowCanvasWrap.clientWidth || 360, vh = flowCanvasWrap.clientHeight || 400;
+        flowEd.panX = Math.round(vw / 2 - (n.x + n.w / 2) * flowEd.zoom);
+        flowEd.panY = Math.round(vh * 0.38 - (n.y + n.h / 2) * flowEd.zoom);
+        applyFlowEdTransform();
+      }
       flowEd.render(); flowEd.syncCodeFromGraph();
+      if (!isMobileView()) { fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); }
+      return n;
     };
 
     function clientToFlowPt(cx, cy) {
@@ -3190,7 +3207,7 @@ CLOSEFILE "report.txt"`;
             }
           }
         };
-        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up);
+        const cancel = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', cancel); if (clone) clone.remove(); }; window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', cancel);
       });
     });
 
