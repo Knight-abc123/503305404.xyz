@@ -1527,21 +1527,116 @@ with open("notes.txt", "r") as f:
       wrap.addEventListener('pointercancel', endPtr);
     })();
 
-    function computePythonFlowIndents(nodes) {
-      const stack = [0];
-      return nodes.map(n => {
-        while (stack.length > 1 && n.rawIndent < stack[stack.length - 1]) stack.pop();
-        if (n.rawIndent > stack[stack.length - 1]) stack.push(n.rawIndent);
-        return Math.min(3, stack.length - 1);
-      });
+    function pyOrthoPts(x1, y1, d1, x2, y2, d2, bias = 0) {
+      const s = 22, pts = [[x1, y1]];
+      if (d1 === 'bottom' && d2 === 'top' && y2 >= y1 + 10) {
+        if (Math.abs(x1 - x2) <= 3) pts.push([x1, y2]);
+        else { const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]); }
+      } else if (d1 === 'right' && d2 === 'top' && x2 >= x1 + 10 && y2 >= y1 + 6) {
+        pts.push([x2, y1], [x2, y2]);
+      } else if (d2 === 'left') {
+        const sy = y1 + (d1 === 'bottom' ? s : 0);
+        if (d1 === 'bottom') pts.push([x1, sy]);
+        const lx = Math.min(x1, x2) - 40 - bias * 18;
+        pts.push([lx, sy], [lx, y2], [x2, y2]);
+      } else {
+        const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]);
+      }
+      return pts;
     }
 
     function renderFlowchart() {
-      const svg = $('flowchartSvg'), rawLines = codeTextarea.value.split('\n'), nodes = [];
-      rawLines.forEach((raw, i) => {
-        const t = raw.trim();
-        if (t && !t.startsWith('#')) nodes.push({ t, i, rawIndent: raw.replace(/\t/g, '    ').match(/^(\s*)/)[1].length });
+      const svg = $('flowchartSvg'), rawLines = codeTextarea.value.split('\n'), items = [];
+      rawLines.forEach((raw, i) => { const t = raw.trim(); if (t && !t.startsWith('#')) items.push({ t, i, ind: raw.replace(/\t/g, '    ').match(/^(\s*)/)[1].length }); });
+      svg.innerHTML = '';
+      if (!items.length) {
+        flowState.svgW = 300; flowState.svgH = 120;
+        svg.setAttribute('width', '300'); svg.setAttribute('height', '120'); svg.setAttribute('viewBox', '0 0 300 120');
+        svg.innerHTML = '<text x="150" y="64" fill="#64748b" font-size="12" text-anchor="middle">Write Python code to view flowchart</text>';
+        if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
+        return;
+      }
+
+      let nid = 1; const nodes = [], edges = [];
+      const mkN = (type, text, cx, y, lineIdx = -1) => {
+        const tw = measureFlowText(text), w = Math.max(type === 'decision' ? 160 : 136, Math.ceil(tw + (type === 'decision' ? 68 : 48))), h = type === 'decision' ? 56 : 42;
+        const n = { id: nid++, type, text, x: Math.round(cx - w / 2), y: Math.round(y), w, h, lineIdx }; nodes.push(n); return n;
+      };
+      const mkE = (a, ad, b, bd, lbl = '') => edges.push({ a, ad, b, bd, lbl });
+      const startN = mkN('pill', 'Start', 300, 20, -1);
+
+      function parsePy(idx, cx, sy, minInd) {
+        let i = idx, y = sy, entry = null, exits = [], maxW = 220;
+        const link = n => { if (!entry) entry = n; exits.forEach(ex => mkE(ex.n, ex.d || 'bottom', n, 'top', ex.l || '')); exits = [{ n, d: 'bottom' }]; };
+        while (i < items.length) {
+          const it = items[i]; if (it.ind < minInd) break;
+          const t = it.t;
+          if (/^if\s+(.+):$/.test(t)) {
+            const dec = mkN('decision', t.match(/^if\s+(.+):$/)[1] + '?', cx, y, it.i); link(dec);
+            const bodyInd = (i + 1 < items.length && items[i + 1].ind > it.ind) ? items[i + 1].ind : it.ind + 4;
+            const yR = parsePy(i + 1, cx, y + dec.h + 42, bodyInd);
+            if (yR.entry) mkE(dec, 'bottom', yR.entry, 'top', 'Yes');
+            let ni = yR.ni, noEx = []; const noX = cx + Math.max(240, Math.round(yR.maxW / 2 + 160));
+            if (ni < items.length && items[ni].ind === it.ind && /^(elif\s+(.+)|else)\s*:$/.test(items[ni].t)) {
+              const eInd = (ni + 1 < items.length && items[ni + 1].ind > it.ind) ? items[ni + 1].ind : it.ind + 4;
+              const nR = parsePy(ni + 1, noX, y + dec.h + 42, eInd);
+              if (nR.entry) { mkE(dec, 'right', nR.entry, 'top', 'No'); noEx = nR.exits; } else noEx = [{ n: dec, d: 'right', l: 'No' }];
+              ni = nR.ni; y = Math.max(yR.y, nR.y) + 18; maxW = Math.max(maxW, (noX - cx) + nR.maxW);
+            } else { noEx = [{ n: dec, d: 'right', l: 'No' }]; y = yR.y + 18; }
+            exits = [...(yR.entry ? yR.exits : [{ n: dec, d: 'bottom', l: 'Yes' }]), ...noEx]; i = ni; continue;
+          }
+          if (/^(for|while)\s+(.+):$/.test(t)) {
+            const isW = /^while\b/.test(t), hN = mkN(isW ? 'decision' : 'sub', isW ? t.match(/^while\s+(.+):$/)[1] + '?' : t, cx, y, it.i); link(hN);
+            const bInd = (i + 1 < items.length && items[i + 1].ind > it.ind) ? items[i + 1].ind : it.ind + 4;
+            const bR = parsePy(i + 1, cx, y + hN.h + 42, bInd);
+            if (bR.entry) { mkE(hN, 'bottom', bR.entry, 'top', isW ? 'Yes' : 'Loop'); bR.exits.forEach(ex => mkE(ex.n, 'bottom', hN, 'left')); }
+            exits = [{ n: hN, d: 'right', l: isW ? 'No' : 'Done' }]; y = bR.y + 24; i = bR.ni; continue;
+          }
+          let tp = 'rect';
+          if (/^(print|with\s+open)\b/.test(t) || /^[a-zA-Z_]\w*\s*=\s*(?:(?:int|float)\(\s*)?input\b/.test(t) || /^turtle\./.test(t)) tp = 'io';
+          else if (/^(def|return|break|continue)\b/.test(t)) tp = 'sub';
+          const n = mkN(tp, t, cx, y, it.i); link(n); y += n.h + 38; i++;
+        }
+        return { entry, exits, ni: i, y, maxW };
+      }
+
+      const top = parsePy(0, 300, startN.y + startN.h + 40, 0);
+      if (top.entry) mkE(startN, 'bottom', top.entry, 'top');
+      const stopN = mkN('pill', 'Stop', 300, Math.max(top.y, startN.y + startN.h + 80), -1);
+      (top.entry ? top.exits : [{ n: startN, d: 'bottom' }]).forEach(ex => mkE(ex.n, ex.d || 'bottom', stopN, 'top', ex.l || ''));
+
+      let minX = Infinity, maxX = -Infinity, maxY = -Infinity;
+      nodes.forEach(n => { minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x + n.w); maxY = Math.max(maxY, n.y + n.h); });
+      const offX = 70 - minX; nodes.forEach(n => n.x += offX);
+      const svgW = Math.max(320, Math.ceil((maxX - minX) + 140)), svgH = Math.max(160, Math.ceil(maxY + 34)), parts = [];
+      let lane = 0;
+      const pPos = (n, d) => d === 'top' ? [n.x+n.w/2, n.y] : d === 'bottom' ? [n.x+n.w/2, n.y+n.h] : d === 'left' ? [n.x, n.y+n.h/2] : [n.x+n.w, n.y+n.h/2];
+      edges.forEach(e => {
+        const [x1, y1] = pPos(e.a, e.ad), [x2, y2] = pPos(e.b, e.bd);
+        const pts = pyOrthoPts(x1, y1, e.ad, x2, y2, e.bd, e.bd === 'left' ? lane++ : 0), d = pts.map((p, i) => (i ? 'L' : 'M') + Math.round(p[0]) + ' ' + Math.round(p[1])).join(' ');
+        const ah = e.bd === 'left' ? `${x2},${y2} ${x2-8},${y2-5} ${x2-8},${y2+5}` : `${x2},${y2} ${x2-5},${y2-8} ${x2+5},${y2-8}`;
+        parts.push(`<path d="${d}" fill="none" stroke="#94a3b8" stroke-width="1.6"/><polygon points="${ah}" fill="#94a3b8"/>`);
+        if (e.lbl) {
+          const lx = Math.round((pts[0][0] + pts[1][0]) / 2), ly = Math.round((pts[0][1] + pts[1][1]) / 2), lw = e.lbl.length * 7 + 12;
+          parts.push(`<rect x="${lx-lw/2}" y="${ly-9}" width="${lw}" height="18" rx="4" fill="#18181b" stroke="#2a2a2e"/><text x="${lx}" y="${ly+3.5}" fill="${e.lbl==='Yes'?'#34d399':e.lbl==='No'?'#fb7185':'#e2e8f0'}" font-size="10" font-family="'Lexend Giga', sans-serif" font-weight="600" text-anchor="middle">${esc(e.lbl)}</text>`);
+        }
       });
+      nodes.forEach(n => {
+        const isE = n.lineIdx >= 0 && n.lineIdx === state.errorLineIdx, isA = !isE && n.lineIdx >= 0 && n.lineIdx === state.execLineIdx;
+        const pal = n.type === 'pill' ? ['#3b0764','#a855f7'] : n.type === 'decision' ? ['#451a03','#fbbf24'] : n.type === 'io' ? ['#064e3b','#34d399'] : n.type === 'sub' ? ['#31102f','#fb7185'] : ['#0f2942','#60a5fa'];
+        const st = isE ? '#ef4444' : isA ? '#fff' : pal[1], fl = isE ? '#7f1d1d' : pal[0], sw = isE || isA ? 2.5 : 1.6, { x, y, w, h } = n;
+        if (n.type === 'pill') parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`);
+        else if (n.type === 'decision') parts.push(`<polygon points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`);
+        else if (n.type === 'io') parts.push(`<polygon points="${x+14},${y} ${x+w},${y} ${x+w-14},${y+h} ${x},${y+h}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`);
+        else if (n.type === 'sub') parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/><line x1="${x+9}" y1="${y}" x2="${x+9}" y2="${y+h}" stroke="${st}"/><line x1="${x+w-9}" y1="${y}" x2="${x+w-9}" y2="${y+h}" stroke="${st}"/>`);
+        else parts.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`);
+        parts.push(`<text x="${x+w/2}" y="${y+h/2+4}" fill="#f8fafc" font-size="10.5" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle">${esc(n.text)}</text>`);
+      });
+      flowState.svgW = svgW; flowState.svgH = svgH;
+      svg.setAttribute('width', svgW); svg.setAttribute('height', svgH); svg.setAttribute('viewBox', `0 0 ${svgW} ${svgH}`);
+      svg.innerHTML = parts.join('');
+      if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
+    }
 
       svg.innerHTML = '';
       if (!nodes.length) {
