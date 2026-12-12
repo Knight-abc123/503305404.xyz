@@ -1635,6 +1635,10 @@
             <button type="button" class="btn flowchart-zoom-btn" id="btnFlowEdZoomOut" title="Zoom out">-</button>
             <button type="button" class="btn flowchart-zoom-btn" id="btnFlowEdZoomIn" title="Zoom in">+</button>
             <button type="button" class="btn flowchart-zoom-btn" id="btnFlowExitFullscreen" title="Exit Full Screen (Esc)" style="font-size:13px;">✕</button>
+            <button type="button" class="flow-restore-btn flow-restore-left" id="btnRestoreFlowLeft" title="Open Symbols">☰ Symbols</button>
+            <button type="button" class="flow-restore-btn flow-restore-right" id="btnRestoreFlowRight" title="Open Code / Properties">Properties ◨</button>
+            <div class="flow-editor-stage" id="flowEditorStage">
+              <svg id="flowEditorSvg" width="1200" height="900"></svg>
           </div>
         </div>
         <div class="flow-console-slot" id="flowConsoleSlot"></div>
@@ -4661,11 +4665,39 @@ OUTPUT "Total lines copied: ", LineNum`
     flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
 
     flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
+    // Pure vertical wheel & trackpad scrolling (prevents unwanted zoom-in/out)
     flowCanvasWrap.addEventListener('wheel', e => {
-      e.preventDefault(); const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
-      const nz = Math.max(0.25, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
-      flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz; applyFlowEdTransform();
+      // Allow zoom only when Ctrl / Cmd is explicitly pressed
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
+        const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
+        flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
+        applyFlowEdTransform();
+        return;
+      }
+      // Standard trackpad two-finger gesture scrolls straight up/down
+      flowEd.panY -= e.deltaY;
+      applyFlowEdTransform();
     }, { passive: false });
+
+    // Show floating re-open buttons whenever a sidebar is closed
+    function updateFlowRestorers() {
+      if (!flowEd.open) return;
+      $('btnRestoreFlowLeft').style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
+      $('btnRestoreFlowRight').style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
+    }
+    $('btnRestoreFlowLeft').onclick = () => { flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+    $('btnRestoreFlowRight').onclick = () => { flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+
+    // Header Catalog button toggle inside Flowchart Editor
+    btnToggleCatalog.addEventListener('click', () => {
+      if (flowEd.open) {
+        flowEd.rightOpen = true;
+        syncPanelLayout();
+        updateFlowRestorers();
+      }
+    });
     fById('btnFlowEdZoomIn').onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
     fById('btnFlowEdZoomOut').onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
 
