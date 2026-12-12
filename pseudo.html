@@ -1848,6 +1848,10 @@ CLOSEFILE "report.txt"`;
 
     function syncPanelLayout(resetSplit = false) {
       if (flowEd.open) {
+        blockPalette.classList.add('collapsed');
+        paletteResizer.classList.add('hidden');
+        rightDock.classList.add('collapsed');
+        rightDockResizer.classList.add('hidden');
         $('flowLeftSidebar').classList.toggle('collapsed', !flowEd.leftOpen);
         $('flowLeftResizer').classList.toggle('hidden', !flowEd.leftOpen);
         $('flowRightSidebar').classList.toggle('collapsed', !flowEd.rightOpen);
@@ -2541,7 +2545,7 @@ CLOSEFILE "report.txt"`;
           pts.push([lx, y1], [lx, y2 - 16], [x2, y2 - 16], [x2, y2]);
         }
       } else if (d2 === 'left' && (y2 <= y1 || d1 === 'left' || d1 === 'bottom')) {
-        const sy = y1 + (d1 === 'bottom' ? vStub : 0);
+        const sy = y1 + (d1 === 'bottom' ? vStub + laneBias * 10 : 0);
         if (d1 === 'bottom') pts.push([x1, sy]);
         const lx = Math.min(x1, x2) - 64 - laneBias * 20;
         pts.push([lx, sy], [lx, y2], [x2, y2]);
