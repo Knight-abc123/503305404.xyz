@@ -2516,6 +2516,732 @@ CLOSEFILE "report.txt"`;
     $('btnCopyPython').addEventListener('click', () => navigator.clipboard?.writeText(pythonCodeView.textContent));
 
     function escapeXml(str) { return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+    const _flowMeasureCanvas = document.createElement('canvas');
+    const _flowMeasureCtx = _flowMeasureCanvas.getContext('2d');
+    const fById = id => document.getElementById(id);
+
+    // --- ORTHOGONAL 90-DEGREE ROUTER & GRAPH ENGINE ---
+    function orthoPoints(x1, y1, d1, x2, y2, d2, laneBias = 0) {
+      const stub = 22, vec = { top: [0,-1], bottom: [0,1], left: [-1,0], right: [1,0] };
+      const [dx1, dy1] = vec[d1] || [0,1], [dx2, dy2] = vec[d2] || [0,-1];
+      let pts = [[x1, y1]];
+      if (d1 === 'bottom' && d2 === 'top' && y2 >= y1 + 12) {
+        if (Math.abs(x1 - x2) <= 3) pts.push([x1, y2]);
+        else { const my = Math.round((y1 + y2) / 2); pts.push([x1, my], [x2, my], [x2, y2]); }
+      } else if (d1 === 'right' && d2 === 'top' && y2 >= y1 + 6) {
+        if (x2 >= x1 + 10) pts.push([x2, y1], [x2, y2]);
+        else {
+          const rx = Math.max(x1 + 26, x2 + 26) + laneBias * 16;
+          pts.push([rx, y1], [rx, y2 - 14], [x2, y2 - 14], [x2, y2]);
+        }
+      } else if (d1 === 'left' && d2 === 'top' && y2 >= y1 + 6) {
+        if (x2 <= x1 - 10) pts.push([x2, y1], [x2, y2]);
+        else {
+          const lx = Math.min(x1 - 26, x2 - 26) - laneBias * 16;
+          pts.push([lx, y1], [lx, y2 - 14], [x2, y2 - 14], [x2, y2]);
+        }
+      } else if (d2 === 'left' && (y2 <= y1 || d1 === 'left' || d1 === 'bottom')) {
+        const sy = y1 + (d1 === 'bottom' ? stub : 0);
+        if (d1 === 'bottom') pts.push([x1, sy]);
+        const lx = Math.min(x1, x2) - 42 - laneBias * 20;
+        pts.push([lx, sy], [lx, y2], [x2, y2]);
+      } else if (d2 === 'right') {
+        const sy = y1 + (d1 === 'bottom' ? stub : 0);
+        if (d1 === 'bottom') pts.push([x1, sy]);
+        const rx = Math.max(x1, x2) + 42 + laneBias * 20;
+        pts.push([rx, sy], [rx, y2], [x2, y2]);
+      } else {
+        const sx = x1 + dx1 * stub, sy = y1 + dy1 * stub, ex = x2 + dx2 * stub, ey = y2 + dy2 * stub;
+        pts.push([sx, sy]);
+        if (y2 < y1 && d1 === 'bottom' && d2 === 'top') { const lx = Math.min(sx, ex) - 65 - laneBias * 20; pts.push([lx, sy], [lx, ey], [ex, ey]); }
+        else if (dx1 !== 0 && dy2 !== 0) pts.push([ex, sy], [ex, ey]);
+        else if (dy1 !== 0 && dx2 !== 0) pts.push([sx, ey], [ex, ey]);
+        else if (dx1 !== 0) { const mx = Math.round((sx + ex) / 2); pts.push([mx, sy], [mx, ey], [ex, ey]); }
+        else { const my = Math.round((sy + ey) / 2); pts.push([sx, my], [ex, my], [ex, ey]); }
+        pts.push([x2, y2]);
+      }
+      const clean = [];
+      for (const p of pts) {
+        const rp = [Math.round(p[0]), Math.round(p[1])];
+        if (!clean.length || clean[clean.length - 1][0] !== rp[0] || clean[clean.length - 1][1] !== rp[1]) clean.push(rp);
+      }
+      return clean;
+    }
+    const pointsToSvgPath = pts => pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ' ' + p[1]).join(' ');
+    function arrowHeadPoints(x, y, dir) {
+      const sz = 6;
+      if (dir === 'top') return `${x},${y} ${x-sz+1},${y-sz-2} ${x+sz-1},${y-sz-2}`;
+      if (dir === 'bottom') return `${x},${y} ${x-sz+1},${y+sz+2} ${x+sz-1},${y+sz+2}`;
+      if (dir === 'left') return `${x},${y} ${x-sz-2},${y-sz+1} ${x-sz-2},${y+sz-1}`;
+      return `${x},${y} ${x+sz+2},${y-sz+1} ${x+sz+2},${y+sz-1}`;
+    }
+
+    function measureFlowText(txt, sc = 1) {
+      _flowMeasureCtx.font = `600 ${Number((11 * sc).toFixed(1))}px 'JetBrains Mono', monospace`;
+      return _flowMeasureCtx.measureText(String(txt)).width;
+    }
+    function calcNodeDims(type, text, sc = 1) {
+      const lines = String(text || '').split('\n'), maxTw = Math.max(60 * sc, ...lines.map(l => measureFlowText(l, sc)));
+      if (type === 'decision') return { w: Math.max(150 * sc, Math.ceil(maxTw + 68 * sc)), h: Math.max(58 * sc, Math.ceil((44 + lines.length * 14) * sc)) };
+      return { w: Math.max(132 * sc, Math.ceil(maxTw + (type === 'io' ? 56 : 42) * sc)), h: Math.max(42 * sc, Math.ceil((26 + lines.length * 16) * sc)) };
+    }
+    function nodePortPos(n, d) { return d === 'top' ? [n.x+n.w/2, n.y] : d === 'bottom' ? [n.x+n.w/2, n.y+n.h] : d === 'left' ? [n.x, n.y+n.h/2] : [n.x+n.w, n.y+n.h/2]; }
+    function nodeColors(t) {
+      if (t === 'start' || t === 'end') return { fill: '#3b0764', stroke: '#a855f7', text: '#f8fafc' };
+      if (t === 'decision') return { fill: '#451a03', stroke: '#fbbf24', text: '#ffffff' };
+      if (t === 'io') return { fill: '#064e3b', stroke: '#34d399', text: '#f8fafc' };
+      if (t === 'sub') return { fill: '#31102f', stroke: '#fb7185', text: '#f8fafc' };
+      return { fill: '#0f2942', stroke: '#60a5fa', text: '#e2e8f0' };
+    }
+
+    function drawNodeShapeSvg(n, sel, act, err, sc = 1) {
+      const { x, y, w, h, type, text } = n, c = nodeColors(type);
+      const st = err ? '#ef4444' : (sel || act ? '#ffffff' : c.stroke), fl = err ? '#7f1d1d' : c.fill, sw = sel || act || err ? 2.6 : 1.6;
+      const fs = Number((11 * sc).toFixed(1));
+      let sh = '';
+      if (type === 'start' || type === 'end') sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
+      else if (type === 'decision') sh = `<polygon points="${x+w/2},${y} ${x+w},${y+h/2} ${x+w/2},${y+h} ${x},${y+h/2}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
+      else if (type === 'io') sh = `<polygon points="${x+15},${y} ${x+w},${y} ${x+w-15},${y+h} ${x},${y+h}" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
+      else if (type === 'sub') sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/><line x1="${x+10}" y1="${y}" x2="${x+10}" y2="${y+h}" stroke="${st}" stroke-width="1.2"/><line x1="${x+w-10}" y1="${y}" x2="${x+w-10}" y2="${y+h}" stroke="${st}" stroke-width="1.2"/>`;
+      else sh = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fl}" stroke="${st}" stroke-width="${sw}"/>`;
+      const ls = String(text || '').split('\n'), step = 16 * sc, ty0 = y + h / 2 - ((ls.length - 1) * (step / 2)) + 4 * sc;
+      return sh + ls.map((ln, i) => `<text x="${x+w/2}" y="${ty0+i*step}" fill="${c.text}" font-size="${fs}" font-family="'JetBrains Mono', monospace" font-weight="600" text-anchor="middle" style="pointer-events:none;">${escapeXml(ln)}</text>`).join('');
+    }
+
+    function renderOrthoEdgeSvg(e, nMap, selId = null, interactive = false, lane = 0) {
+      const fn = nMap[e.fromId], tn = nMap[e.toId]; if (!fn || !tn) return '';
+      const [x1, y1] = nodePortPos(fn, e.fromDir), [x2, y2] = nodePortPos(tn, e.toDir);
+      const pts = orthoPoints(x1, y1, e.fromDir, x2, y2, e.toDir, lane), d = pointsToSvgPath(pts), isSel = selId && e.id === selId;
+      const st = isSel ? '#ffffff' : '#94a3b8', sw = isSel ? 2.6 : 1.7;
+      let lbl = '';
+      if (e.label) {
+        const lx = pts.length >= 2 ? Math.round((pts[0][0] + pts[1][0]) / 2) : x1, ly = pts.length >= 2 ? Math.round((pts[0][1] + pts[1][1]) / 2) : y1, lw = e.label.length * 7 + 12;
+        lbl = `<rect x="${lx-lw/2}" y="${ly-9}" width="${lw}" height="18" rx="4" fill="#18181b" stroke="${isSel?'#fff':'#2a2a2e'}" stroke-width="1"/><text x="${lx}" y="${ly+3.5}" fill="${e.label==='Yes'?'#34d399':e.label==='No'?'#fb7185':'#e2e8f0'}" font-size="10" font-family="'Lexend Giga', sans-serif" font-weight="600" text-anchor="middle" style="pointer-events:none;">${escapeXml(e.label)}</text>`;
+      }
+      const hit = interactive ? `<path class="flow-edge-hit" data-edge-id="${e.id}" d="${d}" fill="none" stroke="transparent" stroke-width="14"/>` : '';
+      return `<g class="flow-edge-g" data-edge-id="${e.id}"><path d="${d}" fill="none" stroke="${st}" stroke-width="${sw}" stroke-linejoin="miter" style="pointer-events:none;"/><polygon points="${arrowHeadPoints(x2,y2,e.toDir)}" fill="${st}" style="pointer-events:none;"/>${hit}${lbl}</g>`;
+    }
+
+    function buildFlowGraphFromCode(pseudo, sc = 1) {
+      const items = []; pseudo.split('\n').forEach((r, idx) => { const t = r.trim(); if (t && !t.startsWith('//')) items.push({ t, lineIdx: idx }); });
+      let nid = 1; const nodes = [], edges = [];
+      const addNode = (type, text, x, y, lineIdx = -1) => { const d = calcNodeDims(type, text, sc), n = { id: 'n'+(nid++), type, text, x: Math.round(x-d.w/2), y: Math.round(y), w: d.w, h: d.h, lineIdx }; nodes.push(n); return n; };
+      const addEdge = (fromId, fromDir, toId, toDir, label = '') => edges.push({ id: 'e'+(edges.length+1), fromId, fromDir, toId, toDir, label });
+      const startN = addNode('start', 'Start', 420, 40, -1);
+      if (!items.length) { const endN = addNode('end', 'End', 420, 140, -1); addEdge(startN.id, 'bottom', endN.id, 'top'); return { nodes, edges }; }
+
+      function parseSeq(startIdx, cx, startY, stopRe) {
+        let i = startIdx, y = startY, entry = null, exits = [], maxW = 240;
+        const linkPrev = n => { if (!entry) entry = n; exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', n.id, ex.toDir||'top', ex.label||'')); exits = [{ id: n.id, dir: 'bottom' }]; };
+        while (i < items.length) {
+          const { t, lineIdx } = items[i], u = t.toUpperCase();
+          if (stopRe && stopRe.test(u)) break;
+          if (/^IF\s+(.+?)\s+THEN$/i.test(t)) {
+            const dec = addNode('decision', t.match(/^IF\s+(.+?)\s+THEN$/i)[1] + '?', cx, y, lineIdx); linkPrev(dec);
+            const yesR = parseSeq(i+1, cx, y+dec.h+44, /^(ELSEIF\b|ELSE$|ENDIF$)/i);
+            if (yesR.entry) addEdge(dec.id, 'bottom', yesR.entry.id, 'top', 'Yes');
+            let noEx = [], ni = yesR.nextIdx; const noX = cx + Math.max(250, Math.round(yesR.width/2 + 170));
+            let branchEndY = yesR.endY;
+            if (ni < items.length && /^ELSEIF\s+(.+?)\s+THEN$/i.test(items[ni].t.trim())) {
+              const elifDec = addNode('decision', items[ni].t.trim().match(/^ELSEIF\s+(.+?)\s+THEN$/i)[1] + '?', noX, y + dec.h + 44, items[ni].lineIdx);
+              addEdge(dec.id, 'right', elifDec.id, 'top', 'No');
+              const elifYes = parseSeq(ni+1, noX, elifDec.y + elifDec.h + 44, /^(ELSEIF\b|ELSE$|ENDIF$)/i);
+              if (elifYes.entry) addEdge(elifDec.id, 'bottom', elifYes.entry.id, 'top', 'Yes');
+              let curDec = elifDec, curX = noX;
+              noEx = [...(elifYes.entry ? elifYes.exits : [{ id: curDec.id, dir: 'bottom', label: 'Yes' }])];
+              ni = elifYes.nextIdx;
+              branchEndY = Math.max(branchEndY, elifYes.endY);
+              while (ni < items.length && /^ELSEIF\s+(.+?)\s+THEN$/i.test(items[ni].t.trim())) {
+                curX += 220;
+                const nextDec = addNode('decision', items[ni].t.trim().match(/^ELSEIF\s+(.+?)\s+THEN$/i)[1] + '?', curX, curDec.y + curDec.h + 44, items[ni].lineIdx);
+                addEdge(curDec.id, 'right', nextDec.id, 'top', 'No');
+                const nextYes = parseSeq(ni+1, curX, nextDec.y + nextDec.h + 44, /^(ELSEIF\b|ELSE$|ENDIF$)/i);
+                if (nextYes.entry) addEdge(nextDec.id, 'bottom', nextYes.entry.id, 'top', 'Yes');
+                noEx.push(...(nextYes.entry ? nextYes.exits : [{ id: nextDec.id, dir: 'bottom', label: 'Yes' }]));
+                curDec = nextDec; ni = nextYes.nextIdx; branchEndY = Math.max(branchEndY, nextYes.endY);
+              }
+              if (ni < items.length && /^ELSE$/i.test(items[ni].t.trim())) {
+                const elseR = parseSeq(ni+1, curX + 220, curDec.y + curDec.h + 44, /^ENDIF$/i);
+                if (elseR.entry) { addEdge(curDec.id, 'right', elseR.entry.id, 'top', 'No'); noEx.push(...elseR.exits); }
+                else noEx.push({ id: curDec.id, dir: 'right', label: 'No' });
+                ni = elseR.nextIdx; branchEndY = Math.max(branchEndY, elseR.endY);
+              } else {
+                noEx.push({ id: curDec.id, dir: 'right', label: 'No' });
+              }
+              y = branchEndY + 20; maxW = Math.max(maxW, (curX - cx) + 260);
+            } else if (ni < items.length && /^ELSE$/i.test(items[ni].t.trim())) {
+              const noR = parseSeq(ni+1, noX, y+dec.h+44, /^ENDIF$/i);
+              if (noR.entry) { addEdge(dec.id, 'right', noR.entry.id, 'top', 'No'); noEx = noR.exits; } else noEx = [{ id: dec.id, dir: 'right', label: 'No' }];
+              ni = noR.nextIdx; y = Math.max(yesR.endY, noR.endY) + 20; maxW = Math.max(maxW, (noX-cx)+noR.width);
+            } else { noEx = [{ id: dec.id, dir: 'right', label: 'No' }]; y = yesR.endY + 20; }
+            if (ni < items.length && /^ENDIF$/i.test(items[ni].t.trim())) ni++;
+            exits = [...(yesR.entry ? yesR.exits : [{ id: dec.id, dir: 'bottom', label: 'Yes' }]), ...noEx];
+            i = Math.max(i + 1, ni); continue;
+          }
+          if (/^WHILE\s+(.+?)\s+DO$/i.test(t)) {
+            const dec = addNode('decision', t.match(/^WHILE\s+(.+?)\s+DO$/i)[1] + '?', cx, y, lineIdx); linkPrev(dec);
+            const bR = parseSeq(i+1, cx, y+dec.h+44, /^ENDWHILE$/i);
+            if (bR.entry) { addEdge(dec.id, 'bottom', bR.entry.id, 'top', 'Yes'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', dec.id, 'left')); }
+            exits = [{ id: dec.id, dir: 'right', label: 'No' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
+          }
+          if (/^REPEAT$/i.test(u)) {
+            const bR = parseSeq(i+1, cx, y, /^UNTIL\b/i);
+            const uCond = (bR.nextIdx < items.length && /^UNTIL\s+(.+)$/i.test(items[bR.nextIdx].t)) ? items[bR.nextIdx].t.match(/^UNTIL\s+(.+)$/i)[1] + '?' : 'Done?';
+            const uN = addNode('decision', uCond, cx, bR.endY, bR.nextIdx < items.length ? items[bR.nextIdx].lineIdx : lineIdx);
+            if (bR.entry) {
+              if (!entry) entry = bR.entry;
+              exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', bR.entry.id, 'top', ex.label||''));
+              bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', uN.id, 'top', ex.label||''));
+              addEdge(uN.id, 'left', bR.entry.id, 'left', 'No');
+            } else linkPrev(uN);
+            exits = [{ id: uN.id, dir: 'bottom', label: 'Yes' }]; y = uN.y + uN.h + 44; i = Math.max(i + 1, bR.nextIdx + 1); continue;
+          }
+          if (/^FOR\s+/i.test(t)) {
+            const subN = addNode('sub', t, cx, y, lineIdx); linkPrev(subN);
+            const bR = parseSeq(i+1, cx, y+subN.h+44, /^NEXT\b/i);
+            if (bR.entry) { addEdge(subN.id, 'bottom', bR.entry.id, 'top', 'Loop'); bR.exits.forEach(ex => addEdge(ex.id, ex.dir||'bottom', subN.id, 'left')); }
+            exits = [{ id: subN.id, dir: 'right', label: 'Done' }]; y = bR.endY + 28; i = Math.max(i + 1, bR.nextIdx + 1); continue;
+          }
+          let nT = 'process';
+          if (/^(INPUT|OUTPUT|OPENFILE|READFILE|WRITEFILE|CLOSEFILE)\b/i.test(t)) nT = 'io';
+          else if (/^(PROCEDURE|FUNCTION|CALL|RETURN|ENDPROCEDURE|ENDFUNCTION)\b/i.test(t)) nT = 'sub';
+          else if (/^(CASE|ENDCASE)\b/i.test(t)) nT = 'decision';
+          const n = addNode(nT, t, cx, y, lineIdx); linkPrev(n); y += n.h + 42; i++;
+        }
+        return { entry, exits, nextIdx: i, endY: y, width: maxW };
+      }
+      const top = parseSeq(0, 420, startN.y + startN.h + 44, null);
+      if (top.entry) addEdge(startN.id, 'bottom', top.entry.id, 'top');
+      const endN = addNode('end', 'End', 420, Math.max(top.endY, startN.y + startN.h + 88), -1);
+      (top.entry ? top.exits : [{ id: startN.id, dir: 'bottom' }]).forEach(ex => addEdge(ex.id, ex.dir||'bottom', endN.id, 'top', ex.label||''));
+      return { nodes, edges };
+    }
+
+    const flowState = { zoom: 1, x: 0, y: 0, svgW: 400, svgH: 400, userInteracted: false };
+    const flowPointers = new Map(); let _flowLastPinch = null, _flowLastMid = null, _flowLastTap = 0;
+    function applyFlowTransform() {
+      const st = fById('flowchartStage'), w = fById('flowchartWrap'); if (!st || !w) return;
+      const vw = w.clientWidth || 360, vh = w.clientHeight || 360, sw = flowState.svgW * flowState.zoom, sh = flowState.svgH * flowState.zoom;
+      flowState.x = (sw <= vw - 24) ? Math.max(12, Math.min(vw - sw - 12, flowState.x)) : Math.max(vw - sw - 24, Math.min(24, flowState.x));
+      flowState.y = (sh <= vh - 56) ? Math.max(12, Math.min(vh - sh - 52, flowState.y)) : Math.max(vh - sh - 52, Math.min(24, flowState.y));
+      st.style.transform = `translate3d(${flowState.x}px, ${flowState.y}px, 0) scale(${flowState.zoom})`;
+    }
+    function fitFlowchart() {
+      const w = fById('flowchartWrap'); if (!w || w.clientWidth <= 0) return;
+      flowState.zoom = Number(Math.max(0.24, Math.min(1.0, (w.clientWidth - 24) / Math.max(1, flowState.svgW), ((w.clientHeight || 360) - 54) / Math.max(1, flowState.svgH))).toFixed(3));
+      flowState.x = Math.round((w.clientWidth - flowState.svgW * flowState.zoom) / 2); flowState.y = 14; applyFlowTransform();
+    }
+    function zoomFlowchart(f, fx = null, fy = null) {
+      const w = fById('flowchartWrap'); if (!w) return;
+      flowState.userInteracted = true;
+      const cx = fx ?? w.clientWidth / 2, cy = fy ?? w.clientHeight / 2, oz = flowState.zoom, nz = Math.max(0.2, Math.min(3, Number((oz * f).toFixed(3)))), r = nz / oz;
+      flowState.x = cx - (cx - flowState.x) * r; flowState.y = cy - (cy - flowState.y) * r; flowState.zoom = nz; applyFlowTransform();
+    }
+    (function initPreviewPanZoom() {
+      const w = fById('flowchartWrap'), bIn = fById('btnFlowZoomIn'), bOut = fById('btnFlowZoomOut');
+      [bIn, bOut, fById('btnFlowFullscreen')].forEach(b => { b.addEventListener('pointerdown', e => e.stopPropagation()); b.addEventListener('touchstart', e => e.stopPropagation(), { passive: true }); });
+      bIn.onclick = e => { e.stopPropagation(); zoomFlowchart(1.2); }; bOut.onclick = e => { e.stopPropagation(); zoomFlowchart(1 / 1.2); };
+      w.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault(); const r = w.getBoundingClientRect(); zoomFlowchart(e.deltaY < 0 ? 1.12 : 1 / 1.12, e.clientX - r.left, e.clientY - r.top); return;
+        }
+        e.preventDefault();
+        flowState.userInteracted = true; flowState.y -= e.deltaY; applyFlowTransform();
+      }, { passive: false });
+      w.addEventListener('pointerdown', e => {
+        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
+        const now = Date.now();
+        if (flowPointers.size === 0 && now - _flowLastTap < 280) { _flowLastTap = 0; flowState.userInteracted = false; fitFlowchart(); return; }
+        _flowLastTap = now; w.setPointerCapture(e.pointerId); flowPointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); w.classList.add('panning'); _flowLastPinch = null;
+      });
+      w.addEventListener('pointermove', e => {
+        if (!flowPointers.has(e.pointerId)) return;
+        const prev = flowPointers.get(e.pointerId); flowPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (flowPointers.size === 1) { flowState.userInteracted = true; flowState.x += e.clientX - prev.x; flowState.y += e.clientY - prev.y; applyFlowTransform(); }
+        else if (flowPointers.size === 2) {
+          const pts = Array.from(flowPointers.values()), dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y), r = w.getBoundingClientRect();
+          const mid = { x: (pts[0].x + pts[1].x) / 2 - r.left, y: (pts[0].y + pts[1].y) / 2 - r.top };
+          if (_flowLastPinch && _flowLastMid && dist > 10) { flowState.x += mid.x - _flowLastMid.x; flowState.y += mid.y - _flowLastMid.y; zoomFlowchart(dist / _flowLastPinch, mid.x, mid.y); }
+          _flowLastPinch = dist; _flowLastMid = mid;
+        }
+      });
+      const end = e => { flowPointers.delete(e.pointerId); try { w.releasePointerCapture(e.pointerId); } catch (_) {} if (flowPointers.size < 2) _flowLastPinch = null; if (flowPointers.size === 0) w.classList.remove('panning'); };
+      w.addEventListener('pointerup', end); w.addEventListener('pointercancel', end);
+    })();
+
+    function renderFlowchartFromCode(pseudo, activeLineIdx = -1, errorLineIdx = -1) {
+      const g = buildFlowGraphFromCode(pseudo), nMap = {}; g.nodes.forEach(n => nMap[n.id] = n);
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      g.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
+      const offX = 75 - minX, offY = 24 - minY; g.nodes.forEach(n => { n.x += offX; n.y += offY; });
+      flowState.svgW = Math.max(320, Math.ceil((maxX - minX) + 150)); flowState.svgH = Math.max(160, Math.ceil((maxY - minY) + 56));
+      flowchartSvg.setAttribute('width', flowState.svgW); flowchartSvg.setAttribute('height', flowState.svgH); flowchartSvg.setAttribute('viewBox', `0 0 ${flowState.svgW} ${flowState.svgH}`);
+      let lane = 0;
+      flowchartSvg.innerHTML = g.edges.map(e => renderOrthoEdgeSvg(e, nMap, null, false, (e.toDir==='left'||e.toDir==='right') ? lane++ : 0)).join('')
+        + g.nodes.map(n => drawNodeShapeSvg(n, false, n.lineIdx >= 0 && n.lineIdx === activeLineIdx, n.lineIdx >= 0 && n.lineIdx === errorLineIdx)).join('');
+      if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform();
+      if (flowEd.open) flowEd.render();
+    }
+
+    // --- FULLSCREEN FLOWCHART INTERACTIVE CONTROLLER ---
+    const flowEd = {
+      open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
+      nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
+      zoom: 1, panX: 0, panY: 0, undoStack: [], nid: 500
+    };
+    const flowOverlay = fById('flowEditorOverlay'), flowCanvasWrap = fById('flowCanvasWrap'), flowStage = fById('flowEditorStage'), flowSvg = fById('flowEditorSvg');
+    const snap20 = v => Math.round(v / 20) * 20;
+    const flowNMap = () => { const m = {}; flowEd.nodes.forEach(n => m[n.id] = n); return m; };
+    function pushFlowUndo() { flowEd.undoStack.push(JSON.stringify({ nodes: flowEd.nodes, edges: flowEd.edges })); if (flowEd.undoStack.length > 60) flowEd.undoStack.shift(); btnUndo.disabled = false; }
+
+    function graphToPseudocode(nodes, edges) {
+      if (!nodes.length) return '';
+      const nMap = {}; nodes.forEach(n => nMap[n.id] = n);
+      const outMap = {}; nodes.forEach(n => outMap[n.id] = []);
+      edges.forEach(e => { if (nMap[e.fromId] && nMap[e.toId]) outMap[e.fromId].push(e); });
+      const startN = nodes.find(n => n.type === 'start') || nodes[0], backTargets = new Set(), vis = new Set(), onStk = new Set();
+      function dfs(id) { vis.add(id); onStk.add(id); for (const e of (outMap[id]||[])) { if (onStk.has(e.toId)) backTargets.add(e.toId); else if (!vis.has(e.toId)) dfs(e.toId); } onStk.delete(id); }
+      dfs(startN.id);
+      const used = new Set(), lines = []; let indent = 0; const emit = s => lines.push('  '.repeat(indent) + s);
+      function reach(sid, stop) { const r = new Set(), q = [sid]; while (q.length) { const c = q.shift(); if (!c || r.has(c) || stop.has(c)) continue; r.add(c); (outMap[c]||[]).forEach(e => { if (!backTargets.has(e.toId)) q.push(e.toId); }); } return r; }
+      const cleanCond = s => s.trim().replace(/\?$/, '').trim();
+      function walk(nid, stop) {
+        let cur = nid, guard = 0;
+        while (cur && !stop.has(cur) && !used.has(cur) && guard++ < 250) {
+          const n = nMap[cur]; if (!n) break;
+          used.add(cur); const outs = outMap[cur] || [];
+          if (n.type === 'start' || n.type === 'end') { cur = outs[0]?.toId || null; continue; }
+          if (/^FOR\s+([a-zA-Z_]\w*)\b/i.test(n.text)) {
+            const vMatch = n.text.match(/^FOR\s+([a-zA-Z_]\w*)\b/i);
+            const loopE = outs.find(e => e.label === 'Loop' || e.fromDir === 'bottom') || outs[0];
+            const doneE = outs.find(e => e !== loopE);
+            emit(n.text);
+            if (loopE) {
+              indent++;
+              walk(loopE.toId, new Set([...stop, cur, ...(doneE ? [doneE.toId] : [])]));
+              indent = Math.max(0, indent - 1);
+            }
+            emit(`NEXT ${vMatch[1]}`);
+            cur = doneE ? doneE.toId : null;
+            continue;
+          }
+          if (n.type === 'decision') {
+            const cond = cleanCond(n.text), yesE = outs.find(e => e.label === 'Yes' || e.fromDir === 'bottom') || outs[0], noE = outs.find(e => e !== yesE && (e.label === 'No' || e.fromDir === 'right' || e.fromDir === 'left')) || outs[1];
+            if (backTargets.has(cur) && yesE && noE) {
+              emit(`WHILE ${cond} DO`); indent++; walk(yesE.toId, new Set([...stop, cur, noE.toId])); indent = Math.max(0, indent-1); emit('ENDWHILE'); cur = noE.toId; continue;
+            }
+            if (yesE && noE) {
+              const rY = reach(yesE.toId, stop), rN = reach(noE.toId, stop); let merge = null;
+              for (const id of rY) { if (rN.has(id)) { merge = id; break; } }
+              const subStop = new Set([...stop, ...(merge ? [merge] : [])]);
+              emit(`IF ${cond} THEN`); indent++; walk(yesE.toId, subStop); indent = Math.max(0, indent-1);
+              if (noE.toId !== merge && !used.has(noE.toId)) { emit('ELSE'); indent++; walk(noE.toId, subStop); indent = Math.max(0, indent-1); }
+              emit('ENDIF'); cur = merge; continue;
+            }
+            emit(`IF ${cond} THEN`); if (yesE) { indent++; walk(yesE.toId, stop); indent = Math.max(0, indent-1); } emit('ENDIF'); break;
+          }
+          if (backTargets.has(cur) && n.type !== 'sub' && n.type !== 'decision' && !/^FOR\b/i.test(n.text)) {
+            emit('REPEAT'); indent++; emit(n.text); cur = outs[0]?.toId || null;
+            while (cur && !stop.has(cur) && !used.has(cur) && guard++ < 250) {
+              const cn = nMap[cur]; if (!cn) break; const couts = outMap[cur] || [];
+              if (cn.type === 'decision' && couts.some(e => e.toId === n.id || e.toId === cur)) {
+                used.add(cur); indent = Math.max(0, indent-1); emit(`UNTIL ${cleanCond(cn.text)}`);
+                cur = (couts.find(e => e.toId !== n.id && e.toId !== cur))?.toId || null; break;
+              }
+              used.add(cur); emit(cn.text); cur = couts[0]?.toId || null;
+            }
+            continue;
+          }
+          emit(n.text); cur = outs[0]?.toId || null;
+        }
+      }
+      walk(startN.id, new Set());
+      const extra = nodes.filter(n => !used.has(n.id) && n.type !== 'start' && n.type !== 'end');
+      if (extra.length) { if (lines.length) lines.push(''); extra.forEach(n => lines.push(n.text)); }
+      return lines.join('\n');
+    }
+
+    function applyFlowEdTransform() {
+      if (!flowStage || !flowCanvasWrap) return;
+      flowStage.style.transform = `translate3d(${flowEd.panX}px, ${flowEd.panY}px, 0) scale(${flowEd.zoom})`;
+      const gs = Math.round(20 * flowEd.zoom); flowCanvasWrap.style.backgroundSize = `${gs}px ${gs}px`; flowCanvasWrap.style.backgroundPosition = `${flowEd.panX}px ${flowEd.panY}px`;
+    }
+    function fitFlowEd() {
+      if (!flowEd.nodes.length || !flowCanvasWrap) return;
+      const vw = flowCanvasWrap.clientWidth || 700, vh = flowCanvasWrap.clientHeight || 500;
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      flowEd.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
+      flowEd.zoom = Number(Math.max(0.35, Math.min(1.05, (vw-40)/Math.max(200, maxX-minX+120), (vh-40)/Math.max(200, maxY-minY+120))).toFixed(2));
+      flowEd.panX = Math.round((vw - (maxX + minX) * flowEd.zoom) / 2); flowEd.panY = Math.round(32 - minY * flowEd.zoom); applyFlowEdTransform();
+    }
+
+    flowEd.render = function() {
+      if (!flowSvg) return;
+      const sc = state.sizes.displayScale || 1;
+      flowEd.nodes.forEach(n => { const d = calcNodeDims(n.type, n.text, sc); n.w = d.w; n.h = d.h; });
+      const nMap = flowNMap(); let maxX = 1200, maxY = 900;
+      flowEd.nodes.forEach(n => { maxX = Math.max(maxX, n.x+n.w+260); maxY = Math.max(maxY, n.y+n.h+260); });
+      flowSvg.setAttribute('width', maxX); flowSvg.setAttribute('height', maxY);
+      let lane = 0;
+      const edgesHtml = flowEd.edges.map(e => renderOrthoEdgeSvg(e, nMap, flowEd.selectedEdgeId, true, (e.toDir==='left'||e.toDir==='right') ? lane++ : 0)).join('');
+      let prevHtml = '';
+      if (flowEd.connectFrom && flowEd.previewPt && nMap[flowEd.connectFrom.nodeId]) {
+        const [x1, y1] = nodePortPos(nMap[flowEd.connectFrom.nodeId], flowEd.connectFrom.dir), [x2, y2] = flowEd.previewPt;
+        const tDir = Math.abs(y2-y1) >= Math.abs(x2-x1) ? (y2>=y1?'top':'bottom') : (x2>=x1?'left':'right');
+        const pts = orthoPoints(x1, y1, flowEd.connectFrom.dir, x2, y2, tDir);
+        prevHtml = `<path d="${pointsToSvgPath(pts)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5,4" style="pointer-events:none;"/><polygon points="${arrowHeadPoints(x2,y2,tDir)}" fill="#fff" style="pointer-events:none;"/>`;
+      }
+      const nodesHtml = flowEd.nodes.map(n => {
+        const isSel = n.id === flowEd.selectedNodeId, isAct = state.execLineIdx >= 0 && n.lineIdx === state.execLineIdx, isErr = state.errorLineIdx >= 0 && n.lineIdx === state.errorLineIdx;
+        const ports = ['top','right','bottom','left'].map(d => {
+          const [px, py] = nodePortPos(n, d), isSrc = flowEd.connectFrom?.nodeId === n.id && flowEd.connectFrom?.dir === d;
+          return `<circle class="flow-node-port" data-port-node="${n.id}" data-port-dir="${d}" cx="${px}" cy="${py}" r="${isSrc?7:5.5}" fill="${isSrc?'#fff':'#18181b'}" stroke="#fff" stroke-width="2"/>`;
+        }).join('');
+        return `<g class="flow-node-g ${isSel?'selected':''}" data-node-id="${n.id}">${drawNodeShapeSvg(n, isSel, isAct, isErr, sc)}${ports}</g>`;
+      }).join('');
+      flowSvg.innerHTML = edgesHtml + prevHtml + nodesHtml;
+      flowEd.renderEditBox();
+    };
+
+    flowEd.renderEditBox = function() {
+      const box = fById('flowEditBox'); if (!box) return;
+      const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId), se = flowEd.edges.find(e => e.id === flowEd.selectedEdgeId);
+      if (sn) {
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit (${sn.type})</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
+          <input type="text" class="flow-edit-input" id="flowNodeTxtInp" value="${escapeXml(sn.text)}" />
+          <select class="flow-edit-input" id="flowNodeTypeSel" style="padding:4px 6px;font-size:11px;">
+            <option value="process" ${sn.type==='process'?'selected':''}>Process</option><option value="decision" ${sn.type==='decision'?'selected':''}>Decision</option>
+            <option value="io" ${sn.type==='io'?'selected':''}>Input / Output</option><option value="sub" ${sn.type==='sub'?'selected':''}>Subroutine</option>
+            <option value="start" ${sn.type==='start'?'selected':''}>Start</option><option value="end" ${sn.type==='end'?'selected':''}>End</option>
+          </select>`;
+        const inp = fById('flowNodeTxtInp'); if (inp) inp.oninput = e => { sn.text = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
+        const sel = fById('flowNodeTypeSel'); if (sel) sel.onchange = e => { pushFlowUndo(); sn.type = e.target.value; flowEd.render(); flowEd.syncCodeFromGraph(); };
+        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
+      } else if (se) {
+        box.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="font-size:10.5px;text-transform:uppercase;color:var(--text-muted);">Edit Arrow</strong><button type="button" class="btn btn-danger" id="btnFlowDelSel" style="padding:2px 8px;font-size:10px;">Delete</button></div>
+          <div style="display:flex;gap:5px;"><button type="button" class="btn ${se.label===''?'active-toggle':''}" data-lbl="" style="flex:1">None</button><button type="button" class="btn ${se.label==='Yes'?'active-toggle':''}" data-lbl="Yes" style="flex:1">Yes</button><button type="button" class="btn ${se.label==='No'?'active-toggle':''}" data-lbl="No" style="flex:1">No</button></div>`;
+        box.querySelectorAll('button[data-lbl]').forEach(b => b.onclick = () => { pushFlowUndo(); se.label = b.dataset.lbl; flowEd.render(); flowEd.syncCodeFromGraph(); });
+        const del = fById('btnFlowDelSel'); if (del) del.onclick = () => flowEd.deleteSelected();
+      } else box.innerHTML = `<div style="font-size:10.5px;color:var(--text-muted);">Select a block or arrow on the canvas to edit or delete it.</div>`;
+    };
+
+    flowEd.syncCodeFromGraph = function() {
+      const code = graphToPseudocode(flowEd.nodes, flowEd.edges);
+      codeTextarea.value = code; saveCode(code); undoState.current = code;
+      updateLineNumbers(); renderTextToBlocks(code); pythonCodeView.textContent = convertPseudocodeToPython(code);
+      flowEd.renderSideCode();
+    };
+
+    flowEd.renderSideCode = function() {
+      const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
+      if (!ta || !bp) return;
+      if (document.activeElement !== ta) ta.value = codeTextarea.value;
+      bp.innerHTML = '';
+      const ls = codeTextarea.value.split('\n').filter(l => l.trim());
+      if (!ls.length) { bp.innerHTML = '<div style="color:var(--text-muted);font-size:11px;">Empty</div>'; return; }
+      const meta = computeBlockIndents(ls);
+      ls.forEach((l, i) => {
+        const cls = classifyLine(l, meta[i].inCase), d = document.createElement('div');
+        d.className = `stack-block ${cls.type}` + (meta[i].indent > 0 ? ` indent-${Math.min(4, meta[i].indent)}` : '');
+        d.style.padding = '5px 8px 5px 10px';
+        d.innerHTML = `<span class="block-line-num">${i+1}</span><span style="font-size:11px">${escapeXml(l.trim())}</span>`;
+        bp.appendChild(d);
+      });
+    };
+
+    flowEd.setCodeViewMode = function(m) {
+      flowEd.codeMode = m;
+      fById('btnFlowViewBlocks')?.classList.toggle('active', m === 'block');
+      fById('btnFlowViewManual')?.classList.toggle('active', m === 'manual');
+      const ta = fById('flowCodeTa'), bp = fById('flowBlocksPreview');
+      if (ta) ta.style.display = m === 'manual' ? 'block' : 'none';
+      if (bp) bp.classList.toggle('active', m === 'block');
+      flowEd.renderSideCode();
+    };
+    const bVb = fById('btnFlowViewBlocks'); if (bVb) bVb.onclick = () => { flowEd.setCodeViewMode('block'); switchToBlocks(); };
+    const bVm = fById('btnFlowViewManual'); if (bVm) bVm.onclick = () => { flowEd.setCodeViewMode('manual'); switchToManual(); };
+    const fcTa = fById('flowCodeTa');
+    if (fcTa) fcTa.oninput = e => {
+      codeTextarea.value = e.target.value; saveCode(e.target.value); pushUndoSnapshot(e.target.value, true);
+      flowEd.reloadFromCode(false);
+    };
+
+    flowEd.setMode = function(m) {
+      flowEd.mode = m; flowEd.connectFrom = null; flowEd.previewPt = null;
+      fById('btnFlowModeMove')?.classList.toggle('active', m === 'move');
+      fById('btnFlowModeConnect')?.classList.toggle('active', m === 'connect');
+      flowCanvasWrap?.classList.toggle('connecting', m === 'connect');
+      const hp = fById('flowHintPill');
+      if (hp) hp.textContent = m === 'connect' ? 'Connect mode: click source block/port, then target block/port.' : 'Move mode: drag blocks or click any circle port to draw straight 90° lines.';
+      flowEd.render();
+    };
+    const bMv = fById('btnFlowModeMove'); if (bMv) bMv.onclick = () => flowEd.setMode('move');
+    const bCn = fById('btnFlowModeConnect'); if (bCn) bCn.onclick = () => flowEd.setMode('connect');
+
+    flowEd.deleteSelected = function() {
+      if (!flowEd.selectedNodeId && !flowEd.selectedEdgeId) return;
+      pushFlowUndo();
+      if (flowEd.selectedNodeId) {
+        const id = flowEd.selectedNodeId;
+        flowEd.nodes = flowEd.nodes.filter(n => n.id !== id);
+        flowEd.edges = flowEd.edges.filter(e => e.fromId !== id && e.toId !== id);
+        flowEd.selectedNodeId = null;
+      } else if (flowEd.selectedEdgeId) {
+        flowEd.edges = flowEd.edges.filter(e => e.id !== flowEd.selectedEdgeId);
+        flowEd.selectedEdgeId = null;
+      }
+      flowEd.render(); flowEd.syncCodeFromGraph();
+    };
+    flowEd.undo = function() {
+      if (!flowEd.undoStack.length) return;
+      const snap = JSON.parse(flowEd.undoStack.pop());
+      flowEd.nodes = snap.nodes; flowEd.edges = snap.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
+      flowEd.render(); flowEd.syncCodeFromGraph();
+      btnUndo.disabled = flowEd.undoStack.length === 0 && undoState.stack.length === 0;
+    };
+    flowEd.clearAll = function() {
+      pushFlowUndo();
+      flowEd.nodes = [{ id: 'n'+(flowEd.nid++), type: 'start', text: 'Start', x: 354, y: 40, w: 132, h: 42, lineIdx: -1 }];
+      flowEd.edges = []; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
+      flowEd.render(); flowEd.syncCodeFromGraph(); fitFlowEd();
+    };
+    flowEd.autoArrange = function() {
+      pushFlowUndo();
+      const g = buildFlowGraphFromCode(graphToPseudocode(flowEd.nodes, flowEd.edges), state.sizes.displayScale || 1);
+      flowEd.nodes = g.nodes; flowEd.edges = g.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
+      flowEd.render(); flowEd.syncCodeFromGraph(); fitFlowEd();
+    };
+    flowEd.reloadFromCode = function(doFit = true) {
+      const g = buildFlowGraphFromCode(codeTextarea.value, state.sizes.displayScale || 1);
+      flowEd.nodes = g.nodes; flowEd.edges = g.edges; flowEd.selectedNodeId = flowEd.selectedEdgeId = null;
+      flowEd.render(); flowEd.renderSideCode(); if (doFit) fitFlowEd();
+    };
+
+    flowEd.addSymbolAt = function(type, x, y, autoLink = false) {
+      pushFlowUndo();
+      const defaults = { start: 'Start', process: 'Count <- 1', decision: 'Count <= 10?', io: 'OUTPUT Count', sub: 'CALL Helper()' };
+      const txt = defaults[type] || 'Process', d = calcNodeDims(type, txt, state.sizes.displayScale || 1), nid = 'n'+(flowEd.nid++);
+      const n = { id: nid, type, text: txt, x: snap20(x - d.w/2), y: snap20(y - d.h/2), w: d.w, h: d.h, lineIdx: -1 };
+      flowEd.nodes.push(n);
+      if (autoLink && flowEd.selectedNodeId) {
+        const sn = flowEd.nodes.find(k => k.id === flowEd.selectedNodeId);
+        if (sn) {
+          const fDir = sn.type === 'decision' && flowEd.edges.some(e => e.fromId === sn.id && e.fromDir === 'bottom') ? 'right' : 'bottom';
+          const lbl = sn.type === 'decision' ? (fDir === 'bottom' ? 'Yes' : 'No') : '';
+          flowEd.edges.push({ id: 'e'+(flowEd.nid++), fromId: sn.id, fromDir: fDir, toId: n.id, toDir: 'top', label: lbl });
+        }
+      }
+      flowEd.selectedNodeId = n.id; flowEd.selectedEdgeId = null;
+      flowEd.render(); flowEd.syncCodeFromGraph();
+    };
+
+    function clientToFlowPt(cx, cy) {
+      if (!flowCanvasWrap) return [0, 0];
+      const r = flowCanvasWrap.getBoundingClientRect();
+      return [(cx - r.left - flowEd.panX) / flowEd.zoom, (cy - r.top - flowEd.panY) / flowEd.zoom];
+    }
+    function smartPortPair(fn, tn) {
+      if (tn.y + tn.h < fn.y) return ['bottom', 'left'];
+      if (fn.type === 'decision' && tn.x > fn.x + fn.w) return ['right', 'top'];
+      return ['bottom', 'top'];
+    }
+    function completeConnection(toNodeId, toDir) {
+      const from = flowEd.connectFrom; flowEd.connectFrom = null; flowEd.previewPt = null;
+      if (!from || from.nodeId === toNodeId) { flowEd.render(); return; }
+      const fn = flowEd.nodes.find(n => n.id === from.nodeId);
+      let lbl = '';
+      if (fn?.type === 'decision') lbl = from.dir === 'bottom' ? 'Yes' : (flowEd.edges.some(e => e.fromId === fn.id && e.label === 'Yes') ? 'No' : 'Yes');
+      pushFlowUndo();
+      const eid = 'e'+(flowEd.nid++);
+      flowEd.edges.push({ id: eid, fromId: from.nodeId, fromDir: from.dir, toId: toNodeId, toDir: toDir || 'top', label: lbl });
+      flowEd.selectedEdgeId = eid; flowEd.selectedNodeId = null;
+      flowEd.render(); flowEd.syncCodeFromGraph();
+    }
+
+    const edPtrs = new Map(); let _edPinch = null, _edMid = null;
+    if (flowCanvasWrap) {
+      flowCanvasWrap.addEventListener('pointerdown', e => {
+        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
+        const portEl = e.target.closest('[data-port-node]');
+        if (portEl) {
+          e.stopPropagation();
+          const pid = portEl.dataset.portNode, pdir = portEl.dataset.portDir;
+          if (flowEd.connectFrom) { completeConnection(pid, pdir); return; }
+          flowEd.connectFrom = { nodeId: pid, dir: pdir }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render();
+          const move = ev => { flowEd.previewPt = clientToFlowPt(ev.clientX, ev.clientY); flowEd.render(); };
+          const up = ev => {
+            window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+            const el = document.elementFromPoint(ev.clientX, ev.clientY);
+            const tp = el?.closest('[data-port-node]'), tn = el?.closest('[data-node-id]');
+            if (tp && tp.dataset.portNode !== pid) completeConnection(tp.dataset.portNode, tp.dataset.portDir);
+            else if (tn && tn.dataset.nodeId !== pid) { const n = flowEd.nodes.find(k => k.id === tn.dataset.nodeId), fn = flowEd.nodes.find(k => k.id === pid); completeConnection(n.id, smartPortPair(fn, n)[1]); }
+            else { flowEd.connectFrom = null; flowEd.previewPt = null; flowEd.render(); }
+          };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+          return;
+        }
+
+        const nodeG = e.target.closest('[data-node-id]');
+        if (nodeG) {
+          e.stopPropagation();
+          const nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
+          if (flowEd.mode === 'connect') {
+            if (!flowEd.connectFrom) { flowEd.connectFrom = { nodeId: nid, dir: n.type === 'decision' && flowEd.edges.some(ed => ed.fromId === nid && ed.fromDir === 'bottom') ? 'right' : 'bottom' }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.render(); }
+            else { const fn = flowEd.nodes.find(k => k.id === flowEd.connectFrom.nodeId); completeConnection(nid, smartPortPair(fn, n)[1]); }
+            return;
+          }
+          flowEd.selectedNodeId = nid; flowEd.selectedEdgeId = null; flowEd.render();
+          const [sx, sy] = clientToFlowPt(e.clientX, e.clientY), ox = n.x, oy = n.y;
+          let moved = false;
+          const move = ev => {
+            const [cx, cy] = clientToFlowPt(ev.clientX, ev.clientY);
+            if (!moved && Math.hypot(cx - sx, cy - sy) > 3) { pushFlowUndo(); moved = true; }
+            if (moved) { n.x = snap20(ox + (cx - sx)); n.y = snap20(oy + (cy - sy)); flowEd.render(); }
+          };
+          const up = () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); if (moved) flowEd.syncCodeFromGraph(); };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+          return;
+        }
+
+        const edgeHit = e.target.closest('[data-edge-id]');
+        if (edgeHit) { e.stopPropagation(); flowEd.selectedEdgeId = edgeHit.dataset.edgeId; flowEd.selectedNodeId = null; flowEd.render(); return; }
+
+        flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null; flowEd.render();
+        flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); flowCanvasWrap.classList.add('panning'); _edPinch = null;
+      });
+
+      flowCanvasWrap.addEventListener('pointermove', e => {
+        if (!edPtrs.has(e.pointerId)) return;
+        const prev = edPtrs.get(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (edPtrs.size === 1) { flowEd.panX += e.clientX - prev.x; flowEd.panY += e.clientY - prev.y; applyFlowEdTransform(); }
+        else if (edPtrs.size === 2) {
+          const pts = Array.from(edPtrs.values()), dist = Math.hypot(pts[1].x-pts[0].x, pts[1].y-pts[0].y), r = flowCanvasWrap.getBoundingClientRect();
+          const mid = { x: (pts[0].x+pts[1].x)/2 - r.left, y: (pts[0].y+pts[1].y)/2 - r.top };
+          if (_edPinch && _edMid && dist > 10) {
+            const oz = flowEd.zoom, nz = Math.max(0.25, Math.min(2.5, Number((oz * (dist / _edPinch)).toFixed(2)))), rt = nz / oz;
+            flowEd.panX += mid.x - _edMid.x; flowEd.panY += mid.y - _edMid.y;
+            flowEd.panX = mid.x - (mid.x - flowEd.panX) * rt; flowEd.panY = mid.y - (mid.y - flowEd.panY) * rt; flowEd.zoom = nz; applyFlowEdTransform();
+          }
+          _edPinch = dist; _edMid = mid;
+        }
+      });
+      const endEdPtr = e => { edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){} if (edPtrs.size < 2) _edPinch = null; if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning'); };
+      flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
+
+      flowCanvasWrap.addEventListener('dblclick', e => { const ng = e.target.closest('[data-node-id]'); if (ng) { flowEd.selectedNodeId = ng.dataset.nodeId; flowEd.render(); fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); } });
+
+      flowCanvasWrap.addEventListener('wheel', e => {
+        if (e.ctrlKey || e.metaKey) {
+          e.preventDefault();
+          const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
+          const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
+          flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
+          applyFlowEdTransform();
+          return;
+        }
+        e.preventDefault();
+        flowEd.panY -= e.deltaY;
+        applyFlowEdTransform();
+      }, { passive: false });
+    }
+
+    const bEdIn = fById('btnFlowEdZoomIn'); if (bEdIn) bEdIn.onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
+    const bEdOut = fById('btnFlowEdZoomOut'); if (bEdOut) bEdOut.onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
+
+    document.querySelectorAll('.flow-symbol-card').forEach(card => {
+      const fType = card.dataset.flowType;
+      card.addEventListener('pointerdown', e => {
+        const sx = e.clientX, sy = e.clientY; let started = false, clone = null;
+        const move = ev => {
+          if (!started && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+            started = true; if (isMobileView()) { flowEd.leftOpen = false; syncPanelLayout(); }
+            clone = document.createElement('div'); clone.className = 'drag-floating-clone'; clone.textContent = card.querySelector('span').textContent; document.body.appendChild(clone);
+          }
+          if (started) { ev.preventDefault(); clone.style.left = ev.clientX + 'px'; clone.style.top = ev.clientY + 'px'; }
+        };
+        const up = ev => {
+          window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
+          if (clone) clone.remove();
+          if (!started) {
+            const sn = flowEd.nodes.find(n => n.id === flowEd.selectedNodeId) || flowEd.nodes[flowEd.nodes.length - 1];
+            flowEd.addSymbolAt(fType, sn ? sn.x + sn.w / 2 : 420, sn ? sn.y + sn.h + 75 : 160, Boolean(sn));
+            if (isMobileView()) { flowEd.leftOpen = false; syncPanelLayout(); }
+            return;
+          }
+          if (flowCanvasWrap) {
+            const r = flowCanvasWrap.getBoundingClientRect();
+            if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
+              const [fx, fy] = clientToFlowPt(ev.clientX, ev.clientY); flowEd.addSymbolAt(fType, fx, fy, false);
+            }
+          }
+        };
+        window.addEventListener('pointermove', move, { passive: false }); window.addEventListener('pointerup', up);
+      });
+    });
+
+    window.addEventListener('keydown', e => {
+      if (!flowEd.open) return;
+      if (e.key === 'Escape') { flowEd.close(); return; }
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); flowEd.deleteSelected(); }
+    });
+
+    function updateFlowRestorers() {
+      if (!flowEd.open) return;
+      const bL = fById('btnRestoreFlowLeft'), bR = fById('btnRestoreFlowRight');
+      if (bL) bL.style.display = flowEd.leftOpen ? 'none' : 'inline-flex';
+      if (bR) bR.style.display = flowEd.rightOpen ? 'none' : 'inline-flex';
+    }
+    const _bL = fById('btnRestoreFlowLeft');
+    if (_bL) _bL.onclick = (e) => { e.stopPropagation(); flowEd.leftOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+    const _bR = fById('btnRestoreFlowRight');
+    if (_bR) _bR.onclick = (e) => { e.stopPropagation(); flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); };
+
+    flowEd.openEditor = function() {
+      flowEd.open = true; flowEd.leftOpen = !isMobileView(); flowEd.rightOpen = !isMobileView(); flowEd.undoStack = [];
+      if (flowOverlay) flowOverlay.classList.add('open');
+      flowEd.setCodeViewMode(state.mode);
+      flowEd.reloadFromCode(true);
+      syncPanelLayout();
+      updateFlowRestorers();
+    };
+    flowEd.close = function() {
+      if (!flowEd.open) return;
+      flowEd.syncCodeFromGraph();
+      const fcr = fById('flowConsoleResizer'); if (fcr) fcr.style.display = 'none';
+      if (consolePanel.parentNode !== centerWorkspace) centerWorkspace.appendChild(consolePanel);
+      consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`;
+      flowEd.open = false;
+      if (flowOverlay) flowOverlay.classList.remove('open');
+      syncPanelLayout(); syncCodeToInspectors();
+    };
+
+    const bFull = fById('btnFlowFullscreen'); if (bFull) bFull.onclick = () => flowEd.openEditor();
+    const bExit = fById('btnFlowExitFullscreen'); if (bExit) bExit.onclick = () => flowEd.close();
+    const bClL = fById('btnFlowCloseLeft'); if (bClL) bClL.onclick = () => { setPaletteOpen(false); updateFlowRestorers(); };
+    const bClR = fById('btnFlowCloseRight'); if (bClR) bClR.onclick = () => { setInspectorsOpen(false); updateFlowRestorers(); };
+
+    fById('btnClearCode')?.addEventListener('click', e => { if (flowEd.open) { e.stopImmediatePropagation(); flowEd.clearAll(); } }, true);
+    fById('btnSwitchText')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('manual'); });
+    fById('btnSwitchBlocks')?.addEventListener('click', () => { if (flowEd.open) flowEd.setCodeViewMode('block'); });
+    fById('btnToggleCatalog')?.addEventListener('click', () => {
+      if (flowEd.open) { flowEd.rightOpen = true; syncPanelLayout(); updateFlowRestorers(); }
+    });
+    [fById('btnRun'), fById('btnStep'), fById('btnSkipIO')].forEach(b => b?.addEventListener('click', () => {
+      const slot = fById('flowConsoleSlot'), fcr = fById('flowConsoleResizer');
+      if (flowEd.open && slot) {
+        if (fcr) fcr.style.display = 'flex';
+        if (consolePanel.parentNode !== slot) slot.appendChild(consolePanel);
+        consolePanel.style.height = `${state.sizes.consoleHeight || 225}px`;
+      }
+    }, true));
+    fById('presetMenuContent')?.addEventListener('click', () => { if (flowEd.open) setTimeout(() => flowEd.reloadFromCode(true), 10); });
+
+    function syncCodeToInspectors(activeLine = -1) {
+      pythonCodeView.textContent = convertPseudocodeToPython(codeTextarea.value);
+      renderFlowchartFromCode(codeTextarea.value, activeLine, state.errorLineIdx);
+    }
     // --- PARSER, COMPILER & COMPLETE EXECUTION ENGINE ---
     function splitCommaQuotes(str) {
       const parts = []; let cur = '', inQ = false, qC = '', nest = 0;
