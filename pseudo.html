@@ -3329,7 +3329,7 @@ CLOSEFILE "report.txt"`;
           const clean = () => { if (dgRaf) { cancelAnimationFrame(dgRaf); dgRaf = 0; } window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', clean); };
           const up = () => {
             clean();
-            if (moved) { n.x = snap20(n.x); n.y = snap20(n.y); flowEd.render(true); flowEd.syncCodeFromGraph(true); }
+            if (moved) { flowEd.render(true); flowEd.syncCodeFromGraph(true); }
             else if (now - _edTapAt < 300) { fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); }
             _edTapAt = now;
           };
