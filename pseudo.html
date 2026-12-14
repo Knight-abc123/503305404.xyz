@@ -1107,10 +1107,15 @@
     .flow-restore-left { left: 12px; }
     .flow-restore-right { right: 12px; }
 
-    .flow-node-g { cursor: grab; touch-action: none; }
+    .flow-node-g, .flow-node-g * { touch-action: none; }
+    .flow-node-g { cursor: grab; }
+    .flow-node-g.selected > rect, .flow-node-g.selected > polygon { stroke: #ffffff; stroke-width: 2.6; }
     .flow-node-port { opacity: 0; cursor: crosshair; touch-action: none; }
     .flow-node-g:hover .flow-node-port, .flow-node-g.selected .flow-node-port, .flow-canvas-wrap.connecting .flow-node-port { opacity: 1; }
-    @media (pointer: coarse) { .flow-node-port { opacity: 0.72; } }
+    @media (pointer: coarse) {
+      .flow-node-port { display: none; opacity: 0.85; }
+      .flow-node-g.selected .flow-node-port, .flow-canvas-wrap.connecting .flow-node-port { display: block; }
+    }
     .flow-edge-hit { cursor: pointer; }
     .flow-console-slot { display: flex; flex-direction: column; flex-shrink: 0; }
     .flow-console-slot .console-panel { width: 100% !important; min-height: 75px; max-height: 60vh; border-top: none; }
@@ -2971,11 +2976,10 @@ CLOSEFILE "report.txt"`;
 
     function renderFlowNodeSvg(n, sc) {
       const isSel = n.id === flowEd.selectedNodeId, isAct = state.execLineIdx >= 0 && n.lineIdx === state.execLineIdx, isErr = state.errorLineIdx >= 0 && n.lineIdx === state.errorLineIdx;
-      const showPorts = !isMobileView() || isSel || flowEd.mode === 'connect' || Boolean(flowEd.connectFrom);
-      const ports = showPorts ? ['top','right','bottom','left'].map(d => {
+      const ports = ['top','right','bottom','left'].map(d => {
         const [px, py] = nodePortPos(n, d), isSrc = flowEd.connectFrom?.nodeId === n.id && flowEd.connectFrom?.dir === d;
         return `<circle class="flow-node-port" data-port-node="${n.id}" data-port-dir="${d}" cx="${px}" cy="${py}" r="${isSrc?7:5.5}" fill="${isSrc?'#fff':'#18181b'}" stroke="#fff" stroke-width="2"/>`;
-      }).join('') : '';
+      }).join('');
       return `<g class="flow-node-g ${isSel?'selected':''}" data-node-id="${n.id}">${drawNodeShapeSvg(n, isSel, isAct, isErr, sc)}${ports}</g>`;
     }
 
@@ -3021,16 +3025,10 @@ CLOSEFILE "report.txt"`;
     flowEd.selectNode = function(nid) {
       const prev = flowEd.selectedNodeId, prevE = flowEd.selectedEdgeId;
       flowEd.selectedNodeId = nid; flowEd.selectedEdgeId = null;
-      const sc = state.sizes.displayScale || 1, L = ensureFlowLayers();
+      const L = ensureFlowLayers();
       if (L) {
-        if (prev && prev !== nid) {
-          const pn = flowEd.nodes.find(k => k.id === prev), pg = L.ng.querySelector(`[data-node-id="${prev}"]`);
-          if (pn && pg) pg.outerHTML = renderFlowNodeSvg(pn, sc);
-        }
-        if (nid) {
-          const nn = flowEd.nodes.find(k => k.id === nid), ng = L.ng.querySelector(`[data-node-id="${nid}"]`);
-          if (nn && ng) ng.outerHTML = renderFlowNodeSvg(nn, sc);
-        }
+        if (prev && prev !== nid) L.ng.querySelector(`[data-node-id="${prev}"]`)?.classList.remove('selected');
+        if (nid) L.ng.querySelector(`[data-node-id="${nid}"]`)?.classList.add('selected');
         if (prevE) {
           const pe = flowEd.edges.find(k => k.id === prevE), peg = L.eg.querySelector(`[data-edge-id="${prevE}"]`);
           if (pe && peg) peg.outerHTML = renderOrthoEdgeSvg(pe, flowNMap(), null, true, 0);
@@ -3391,8 +3389,11 @@ CLOSEFILE "report.txt"`;
       });
 
       flowCanvasWrap.addEventListener('touchstart', e => {
+        if (e.touches.length === 1 && e.target.closest('[data-node-id], [data-port-node]')) {
+          e.preventDefault();
+        }
         if (e.touches.length === 2) _edPinchDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
-      }, { passive: true });
+      }, { passive: false });
       flowCanvasWrap.addEventListener('touchmove', e => {
         if (e.touches.length !== 2) return;
         e.preventDefault();
