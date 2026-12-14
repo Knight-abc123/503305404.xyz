@@ -1079,15 +1079,17 @@
     .flow-mode-btn.active { background: rgba(255,255,255,0.14); color: #ffffff; }
 
     .flow-center-col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+    .flow-canvas-shell {
+      flex: 1; min-height: 0; position: relative; display: flex; overflow: hidden;
+    }
     .flow-canvas-wrap {
-      contain: layout style paint;
-      flex: 1; min-height: 0; position: relative; overflow: hidden;
-      touch-action: none; cursor: default; user-select: none;
+      width: 100%; height: 100%; position: relative; overflow: auto;
+      -webkit-overflow-scrolling: touch; cursor: default; user-select: none;
       background-color: #101012;
     }
     .flow-canvas-wrap.panning { cursor: grabbing; }
     .flow-canvas-wrap.connecting { cursor: crosshair; }
-    .flow-editor-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+    .flow-editor-stage { display: inline-block; line-height: 0; }
     #flowEditorSvg, #flowchartSvg { overflow: visible; }
 
     .flow-restore-btn {
@@ -1105,8 +1107,8 @@
     .flow-restore-left { left: 12px; }
     .flow-restore-right { right: 12px; }
 
-    .flow-node-g { cursor: move; }
-    .flow-node-port { opacity: 0; cursor: crosshair; }
+    .flow-node-g { cursor: grab; touch-action: none; }
+    .flow-node-port { opacity: 0; cursor: crosshair; touch-action: none; }
     .flow-node-g:hover .flow-node-port, .flow-node-g.selected .flow-node-port, .flow-canvas-wrap.connecting .flow-node-port { opacity: 1; }
     @media (pointer: coarse) { .flow-node-port { opacity: 0.72; } }
     .flow-edge-hit { cursor: pointer; }
@@ -1526,11 +1528,13 @@
       <div class="panel-resizer-v" id="flowLeftResizer" title="Drag to resize symbols sidebar"></div>
 
       <div class="flow-center-col">
-        <div class="flow-canvas-wrap" id="flowCanvasWrap">
+        <div class="flow-canvas-shell">
           <button type="button" class="flow-restore-btn flow-restore-left" id="btnRestoreFlowLeft" title="Open Symbols">☰ Symbols</button>
           <button type="button" class="flow-restore-btn flow-restore-right" id="btnRestoreFlowRight" title="Open Properties & Code">Properties ◨</button>
-          <div class="flow-editor-stage" id="flowEditorStage">
-            <svg id="flowEditorSvg" width="1200" height="900"></svg>
+          <div class="flow-canvas-wrap" id="flowCanvasWrap">
+            <div class="flow-editor-stage" id="flowEditorStage">
+              <svg id="flowEditorSvg" width="1200" height="1200"></svg>
+            </div>
           </div>
           <div class="flowchart-zoom-controls">
             <button type="button" class="btn flowchart-zoom-btn" id="btnFlowEdZoomOut" title="Zoom out">-</button>
@@ -2819,7 +2823,7 @@ CLOSEFILE "report.txt"`;
     const flowEd = {
       open: false, mode: 'move', codeMode: 'manual', leftOpen: true, rightOpen: true,
       nodes: [], edges: [], selectedNodeId: null, selectedEdgeId: null, connectFrom: null, previewPt: null,
-      zoom: 1, panX: 0, panY: 0, canvasW: 1200, canvasH: 900, undoStack: [], nid: 500, dirty: false
+      zoom: 1, panX: 0, panY: 0, canvasW: 1200, canvasH: 1200, undoStack: [], nid: 500, dirty: false
     };
     const flowOverlay = fById('flowEditorOverlay'), flowCanvasWrap = fById('flowCanvasWrap'), flowStage = fById('flowEditorStage'), flowSvg = fById('flowEditorSvg');
     const snap20 = v => Math.round(v / 20) * 20;
@@ -2893,24 +2897,25 @@ CLOSEFILE "report.txt"`;
       return lines.join('\n');
     }
 
-    let _flowVw = 0, _flowVh = 0, _flowXformRaf = 0;
-    function refreshFlowViewport() {
+    function applyFlowEdZoomSize() {
+      if (!flowSvg) return;
+      const side = flowEd.canvasW || 1200;
+      flowSvg.setAttribute('viewBox', `0 0 ${side} ${side}`);
+      flowSvg.setAttribute('width', Math.round(side * flowEd.zoom));
+      flowSvg.setAttribute('height', Math.round(side * flowEd.zoom));
+    }
+    function setFlowEdZoom(nz, clientX = null, clientY = null) {
       if (!flowCanvasWrap) return;
-      _flowVw = flowCanvasWrap.clientWidth || 700;
-      _flowVh = flowCanvasWrap.clientHeight || 500;
-    }
-    function applyFlowEdTransform() {
-      if (!flowStage || !flowCanvasWrap) return;
-      if (!_flowVw || !_flowVh) refreshFlowViewport();
-      const vw = _flowVw, vh = _flowVh;
-      const sw = (flowEd.canvasW || 1200) * flowEd.zoom, sh = (flowEd.canvasH || 900) * flowEd.zoom;
-      flowEd.panX = sw <= vw ? Math.max(0, Math.min(vw - sw, flowEd.panX)) : Math.max(vw - sw, Math.min(0, flowEd.panX));
-      flowEd.panY = sh <= vh ? Math.max(0, Math.min(vh - sh, flowEd.panY)) : Math.max(vh - sh, Math.min(0, flowEd.panY));
-      flowStage.style.transform = `translate3d(${flowEd.panX}px, ${flowEd.panY}px, 0) scale(${flowEd.zoom})`;
-    }
-    function scheduleFlowEdTransform() {
-      if (_flowXformRaf) return;
-      _flowXformRaf = requestAnimationFrame(() => { _flowXformRaf = 0; applyFlowEdTransform(); });
+      const clamped = Math.max(0.25, Math.min(2.2, Number(nz.toFixed(2))));
+      const r = flowCanvasWrap.getBoundingClientRect();
+      const fx = (clientX ?? (r.left + (r.width || 600) / 2)) - r.left;
+      const fy = (clientY ?? (r.top + (r.height || 500) / 2)) - r.top;
+      const flowX = (flowCanvasWrap.scrollLeft + fx) / flowEd.zoom;
+      const flowY = (flowCanvasWrap.scrollTop + fy) / flowEd.zoom;
+      flowEd.zoom = clamped;
+      applyFlowEdZoomSize();
+      flowCanvasWrap.scrollLeft = Math.max(0, Math.round(flowX * clamped - fx));
+      flowCanvasWrap.scrollTop = Math.max(0, Math.round(flowY * clamped - fy));
     }
     function fitFlowEd() {
       if (!flowEd.nodes.length || !flowCanvasWrap) return;
@@ -2918,7 +2923,9 @@ CLOSEFILE "report.txt"`;
       let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
       flowEd.nodes.forEach(n => { minX = Math.min(minX, n.x); minY = Math.min(minY, n.y); maxX = Math.max(maxX, n.x+n.w); maxY = Math.max(maxY, n.y+n.h); });
       flowEd.zoom = Number(Math.max(0.35, Math.min(1.05, (vw-40)/Math.max(200, maxX-minX+120), (vh-40)/Math.max(200, maxY-minY+120))).toFixed(2));
-      flowEd.panX = Math.round((vw - (maxX + minX) * flowEd.zoom) / 2); flowEd.panY = Math.round(32 - minY * flowEd.zoom); applyFlowEdTransform();
+      applyFlowEdZoomSize();
+      flowCanvasWrap.scrollLeft = Math.max(0, Math.round(((maxX + minX) * flowEd.zoom - vw) / 2));
+      flowCanvasWrap.scrollTop = Math.max(0, Math.round(minY * flowEd.zoom - 28));
     }
 
     function normalizeFlowGraphBounds(g) {
@@ -2940,12 +2947,23 @@ CLOSEFILE "report.txt"`;
 
     function ensureFlowLayers() {
       if (!flowSvg) return null;
-      let b = fById('flowLayerBorder'), eg = fById('flowLayerEdges'), ng = fById('flowLayerNodes'), pg = fById('flowLayerPreview');
-      if (!b || !eg || !ng || !pg) {
-        flowSvg.innerHTML = '<rect id="flowLayerBorder" x="1" y="1" width="1198" height="898" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1" style="pointer-events:none;"/><g id="flowLayerEdges"></g><g id="flowLayerNodes"></g><g id="flowLayerPreview"></g>';
-        b = fById('flowLayerBorder'); eg = fById('flowLayerEdges'); ng = fById('flowLayerNodes'); pg = fById('flowLayerPreview');
+      let g = fById('flowLayerGrid'), b = fById('flowLayerBorder'), eg = fById('flowLayerEdges'), ng = fById('flowLayerNodes'), pg = fById('flowLayerPreview');
+      if (!g || !b || !eg || !ng || !pg) {
+        flowSvg.innerHTML = '<defs><pattern id="flowGridPat" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="rgba(255,255,255,0.16)"/></pattern></defs>' +
+          '<rect id="flowLayerGrid" x="0" y="0" width="1200" height="1200" fill="url(#flowGridPat)" style="pointer-events:none;"/>' +
+          '<rect id="flowLayerBorder" x="1" y="1" width="1198" height="1198" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5" style="pointer-events:none;"/>' +
+          '<g id="flowLayerEdges"></g><g id="flowLayerNodes"></g><g id="flowLayerPreview"></g>';
+        g = fById('flowLayerGrid'); b = fById('flowLayerBorder'); eg = fById('flowLayerEdges'); ng = fById('flowLayerNodes'); pg = fById('flowLayerPreview');
       }
-      return { b, eg, ng, pg };
+      return { g, b, eg, ng, pg };
+    }
+    function syncFlowSquareBounds(reqW, reqH) {
+      const L = ensureFlowLayers(); if (!L) return;
+      const side = Math.min(4800, Math.max(1200, Math.ceil(reqW), Math.ceil(reqH)));
+      flowEd.canvasW = side; flowEd.canvasH = side;
+      L.g.setAttribute('width', side); L.g.setAttribute('height', side);
+      L.b.setAttribute('width', side - 2); L.b.setAttribute('height', side - 2);
+      applyFlowEdZoomSize();
     }
 
     function renderFlowNodeSvg(n, sc) {
@@ -2985,14 +3003,10 @@ CLOSEFILE "report.txt"`;
       const L = ensureFlowLayers(); if (!L || !n) return;
       const sc = state.sizes.displayScale || 1;
       const d = calcNodeDims(n.type, n.text, sc); n.w = d.w; n.h = d.h;
-      n.x = Math.max(80, Math.min(3600 - n.w - 80, n.x));
+      n.x = Math.max(80, Math.min(4800 - n.w - 80, n.x));
       n.y = Math.max(40, Math.min(4800 - n.h - 40, n.y));
-      if (n.x + n.w + 180 > flowEd.canvasW || n.y + n.h + 180 > flowEd.canvasH) {
-        flowEd.canvasW = Math.min(3600, Math.max(flowEd.canvasW, Math.ceil(n.x + n.w + 180)));
-        flowEd.canvasH = Math.min(4800, Math.max(flowEd.canvasH, Math.ceil(n.y + n.h + 180)));
-        flowSvg.setAttribute('width', flowEd.canvasW); flowSvg.setAttribute('height', flowEd.canvasH);
-        flowSvg.setAttribute('viewBox', `0 0 ${flowEd.canvasW} ${flowEd.canvasH}`);
-        L.b.setAttribute('width', flowEd.canvasW - 2); L.b.setAttribute('height', flowEd.canvasH - 2);
+      if (n.x + n.w + 220 > flowEd.canvasW || n.y + n.h + 220 > flowEd.canvasH) {
+        syncFlowSquareBounds(Math.max(flowEd.canvasW, n.x + n.w + 220), Math.max(flowEd.canvasH, n.y + n.h + 220));
       }
       const ng = L.ng.querySelector(`[data-node-id="${n.id}"]`);
       if (ng) ng.outerHTML = renderFlowNodeSvg(n, sc);
@@ -3025,11 +3039,12 @@ CLOSEFILE "report.txt"`;
       const sc = state.sizes.displayScale || 1;
       flowEd.nodes.forEach(n => {
         const d = calcNodeDims(n.type, n.text, sc); n.w = d.w; n.h = d.h;
-        n.x = Math.max(80, Math.min(3600 - n.w - 80, n.x));
+        n.x = Math.max(80, Math.min(4800 - n.w - 80, n.x));
         n.y = Math.max(40, Math.min(4800 - n.h - 40, n.y));
       });
-      const nMap = flowNMap(); let maxX = 1200, maxY = 900;
-      flowEd.nodes.forEach(n => { maxX = Math.max(maxX, n.x + n.w + 180); maxY = Math.max(maxY, n.y + n.h + 180); });
+      const nMap = flowNMap();
+      let maxX = Math.max(1200, 900 + flowEd.nodes.length * 40), maxY = maxX;
+      flowEd.nodes.forEach(n => { maxX = Math.max(maxX, n.x + n.w + 220); maxY = Math.max(maxY, n.y + n.h + 220); });
       let lane = 0;
       L.eg.innerHTML = flowEd.edges.map(e => {
         const fn = nMap[e.fromId], tn = nMap[e.toId];
@@ -3037,19 +3052,14 @@ CLOSEFILE "report.txt"`;
         if (fn && tn) {
           const [x1, y1] = nodePortPos(fn, e.fromDir), [x2, y2] = nodePortPos(tn, e.toDir);
           orthoPoints(x1, y1, e.fromDir, x2, y2, e.toDir, lb).forEach(([px, py]) => {
-            maxX = Math.max(maxX, px + 60); maxY = Math.max(maxY, py + 40);
+            maxX = Math.max(maxX, px + 80); maxY = Math.max(maxY, py + 60);
           });
         }
         return renderOrthoEdgeSvg(e, nMap, flowEd.selectedEdgeId, true, lb);
       }).join('');
-      flowEd.canvasW = Math.min(3600, Math.ceil(maxX));
-      flowEd.canvasH = Math.min(4800, Math.ceil(maxY));
-      flowSvg.setAttribute('width', flowEd.canvasW); flowSvg.setAttribute('height', flowEd.canvasH);
-      flowSvg.setAttribute('viewBox', `0 0 ${flowEd.canvasW} ${flowEd.canvasH}`);
-      L.b.setAttribute('width', flowEd.canvasW - 2); L.b.setAttribute('height', flowEd.canvasH - 2);
+      syncFlowSquareBounds(maxX, maxY);
       flowEd.renderPreview();
       L.ng.innerHTML = flowEd.nodes.map(n => renderFlowNodeSvg(n, sc)).join('');
-      applyFlowEdTransform();
       if (!skipEditBox) flowEd.renderEditBox();
     };
 
@@ -3213,7 +3223,7 @@ CLOSEFILE "report.txt"`;
       pushFlowUndo();
       const defaults = { start: 'Start', process: 'Count <- 1', decision: 'Count <= 10?', io: 'OUTPUT Count', sub: 'CALL Helper()' };
       const txt = defaults[type] || 'Process', d = calcNodeDims(type, txt, state.sizes.displayScale || 1), nid = 'n'+(flowEd.nid++);
-      const n = { id: nid, type, text: txt, x: Math.max(80, Math.min(3600 - d.w - 80, snap20(x - d.w/2))), y: Math.max(40, Math.min(4800 - d.h - 40, snap20(y - d.h/2))), w: d.w, h: d.h, lineIdx: -1 };
+      const n = { id: nid, type, text: txt, x: Math.max(80, Math.min(4800 - d.w - 80, snap20(x - d.w/2))), y: Math.max(40, Math.min(4800 - d.h - 40, snap20(y - d.h/2))), w: d.w, h: d.h, lineIdx: -1 };
       flowEd.nodes.push(n);
       if (autoLink && flowEd.selectedNodeId) {
         const sn = flowEd.nodes.find(k => k.id === flowEd.selectedNodeId);
@@ -3227,18 +3237,19 @@ CLOSEFILE "report.txt"`;
       flowEd.render(); flowEd.syncCodeFromGraph();
       if (flowCanvasWrap) {
         const vw = flowCanvasWrap.clientWidth || 360, vh = flowCanvasWrap.clientHeight || 400;
-        flowEd.panX = Math.round(vw / 2 - (n.x + n.w / 2) * flowEd.zoom);
-        flowEd.panY = Math.round(vh * 0.38 - (n.y + n.h / 2) * flowEd.zoom);
-        applyFlowEdTransform();
+        const tx = Math.max(0, Math.round((n.x + n.w / 2) * flowEd.zoom - vw / 2));
+        const ty = Math.max(0, Math.round((n.y + n.h / 2) * flowEd.zoom - vh * 0.38));
+        if (typeof flowCanvasWrap.scrollTo === 'function') flowCanvasWrap.scrollTo({ left: tx, top: ty, behavior: 'smooth' });
+        else { flowCanvasWrap.scrollLeft = tx; flowCanvasWrap.scrollTop = ty; }
       }
       if (!isMobileView()) { fById('flowNodeTxtInp')?.focus(); fById('flowNodeTxtInp')?.select(); }
       return n;
     };
 
     function clientToFlowPt(cx, cy) {
-      if (!flowCanvasWrap) return [0, 0];
-      const r = flowCanvasWrap.getBoundingClientRect();
-      return [(cx - r.left - flowEd.panX) / flowEd.zoom, (cy - r.top - flowEd.panY) / flowEd.zoom];
+      if (!flowSvg) return [0, 0];
+      const r = flowSvg.getBoundingClientRect();
+      return [(cx - r.left) / flowEd.zoom, (cy - r.top) / flowEd.zoom];
     }
     function smartPortPair(fn, tn) {
       if (tn.y + tn.h < fn.y) return ['bottom', 'left'];
@@ -3258,11 +3269,10 @@ CLOSEFILE "report.txt"`;
       flowEd.render(); flowEd.syncCodeFromGraph();
     }
 
-    const edPtrs = new Map(); let _edPinch = null, _edMid = null, _edTapAt = 0;
+    let _edTapAt = 0, _edPinchDist = null, _edPinchRaf = 0;
     const snap10 = v => Math.round(v / 10) * 10;
     if (flowCanvasWrap) {
       flowCanvasWrap.addEventListener('pointerdown', e => {
-        if (e.target.closest('.flowchart-zoom-controls') || e.target.closest('.flow-restore-btn')) return;
         const portEl = e.target.closest('[data-port-node]');
         if (portEl) {
           e.stopPropagation(); e.preventDefault();
@@ -3287,9 +3297,8 @@ CLOSEFILE "report.txt"`;
 
         const nodeG = e.target.closest('[data-node-id]');
         if (nodeG) {
-          e.stopPropagation();
-          const now = Date.now();
-          const nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
+          e.stopPropagation(); e.preventDefault();
+          const now = Date.now(), nid = nodeG.dataset.nodeId, n = flowEd.nodes.find(k => k.id === nid); if (!n) return;
           if (flowEd.mode === 'connect') {
             if (!flowEd.connectFrom) { flowEd.connectFrom = { nodeId: nid, dir: n.type === 'decision' && flowEd.edges.some(ed => ed.fromId === nid && ed.fromDir === 'bottom') ? 'right' : 'bottom' }; flowEd.previewPt = clientToFlowPt(e.clientX, e.clientY); flowEd.renderPreview(); }
             else { const fn = flowEd.nodes.find(k => k.id === flowEd.connectFrom.nodeId); completeConnection(nid, smartPortPair(fn, n)[1]); }
@@ -3307,8 +3316,11 @@ CLOSEFILE "report.txt"`;
               const [cx, cy] = clientToFlowPt(lx, ly);
               if (!moved && Math.hypot(cx - sx, cy - sy) > 4) { pushFlowUndo(); moved = true; }
               if (moved) {
-                n.x = Math.max(80, Math.min(3600 - n.w - 80, snap10(ox + (cx - sx))));
+                n.x = Math.max(80, Math.min(4800 - n.w - 80, snap10(ox + (cx - sx))));
                 n.y = Math.max(40, Math.min(4800 - n.h - 40, snap10(oy + (cy - sy))));
+                if (n.x + n.w + 220 > flowEd.canvasW || n.y + n.h + 220 > flowEd.canvasH) {
+                  syncFlowSquareBounds(Math.max(flowEd.canvasW, n.x + n.w + 220), Math.max(flowEd.canvasH, n.y + n.h + 220));
+                }
                 if (dragG) dragG.setAttribute('transform', `translate(${n.x - ox}, ${n.y - oy})`);
                 flowEd.updateConnectedEdges(nid);
               }
@@ -3332,52 +3344,44 @@ CLOSEFILE "report.txt"`;
           flowEd.selectedNodeId = flowEd.selectedEdgeId = flowEd.connectFrom = flowEd.previewPt = null;
           flowEd.render();
         }
-        refreshFlowViewport();
-        flowCanvasWrap.setPointerCapture(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        flowCanvasWrap.classList.add('panning'); _edPinch = null;
+        if (e.pointerType === 'mouse' && e.button === 0) {
+          let lx = e.clientX, ly = e.clientY;
+          flowCanvasWrap.classList.add('panning');
+          const move = ev => { flowCanvasWrap.scrollLeft -= ev.clientX - lx; flowCanvasWrap.scrollTop -= ev.clientY - ly; lx = ev.clientX; ly = ev.clientY; };
+          const up = () => { flowCanvasWrap.classList.remove('panning'); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); };
+          window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
+        }
       });
 
-      flowCanvasWrap.addEventListener('pointermove', e => {
-        if (!edPtrs.has(e.pointerId)) return;
+      flowCanvasWrap.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) _edPinchDist = Math.hypot(e.touches[1].clientX - e.touches[0].clientX, e.touches[1].clientY - e.touches[0].clientY);
+      }, { passive: true });
+      flowCanvasWrap.addEventListener('touchmove', e => {
+        if (e.touches.length !== 2) return;
         e.preventDefault();
-        const prev = edPtrs.get(e.pointerId); edPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        if (edPtrs.size === 1) { flowEd.panX += e.clientX - prev.x; flowEd.panY += e.clientY - prev.y; scheduleFlowEdTransform(); }
-        else if (edPtrs.size === 2) {
-          const pts = Array.from(edPtrs.values()), dist = Math.hypot(pts[1].x-pts[0].x, pts[1].y-pts[0].y), r = flowCanvasWrap.getBoundingClientRect();
-          const mid = { x: (pts[0].x+pts[1].x)/2 - r.left, y: (pts[0].y+pts[1].y)/2 - r.top };
-          if (_edPinch && _edMid && dist > 10) {
-            const oz = flowEd.zoom, nz = Math.max(0.25, Math.min(2.5, Number((oz * (dist / _edPinch)).toFixed(2)))), rt = nz / oz;
-            flowEd.panX += mid.x - _edMid.x; flowEd.panY += mid.y - _edMid.y;
-            flowEd.panX = mid.x - (mid.x - flowEd.panX) * rt; flowEd.panY = mid.y - (mid.y - flowEd.panY) * rt; flowEd.zoom = nz; scheduleFlowEdTransform();
-          }
-          _edPinch = dist; _edMid = mid;
-        }
+        const t0 = e.touches[0], t1 = e.touches[1];
+        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+        const mx = (t0.clientX + t1.clientX) / 2, my = (t0.clientY + t1.clientY) / 2;
+        if (_edPinchDist && dist > 12 && !_edPinchRaf) {
+          const factor = dist / _edPinchDist;
+          _edPinchDist = dist;
+          _edPinchRaf = requestAnimationFrame(() => { _edPinchRaf = 0; setFlowEdZoom(flowEd.zoom * factor, mx, my); });
+        } else if (!_edPinchDist) _edPinchDist = dist;
       }, { passive: false });
-      const endEdPtr = e => {
-        edPtrs.delete(e.pointerId); try { flowCanvasWrap.releasePointerCapture(e.pointerId); } catch(_){}
-        if (edPtrs.size < 2) _edPinch = null;
-        if (edPtrs.size === 0) flowCanvasWrap.classList.remove('panning');
-      };
-      flowCanvasWrap.addEventListener('pointerup', endEdPtr); flowCanvasWrap.addEventListener('pointercancel', endEdPtr);
+      const endTouch = e => { if (e.touches.length < 2) _edPinchDist = null; };
+      flowCanvasWrap.addEventListener('touchend', endTouch, { passive: true });
+      flowCanvasWrap.addEventListener('touchcancel', endTouch, { passive: true });
 
       flowCanvasWrap.addEventListener('wheel', e => {
         if (e.ctrlKey || e.metaKey) {
           e.preventDefault();
-          const r = flowCanvasWrap.getBoundingClientRect(), fx = e.clientX - r.left, fy = e.clientY - r.top, oz = flowEd.zoom;
-          const nz = Math.max(0.3, Math.min(2.5, Number((oz * (e.deltaY < 0 ? 1.12 : 1 / 1.12)).toFixed(2)))), ratio = nz / oz;
-          flowEd.panX = fx - (fx - flowEd.panX) * ratio; flowEd.panY = fy - (fy - flowEd.panY) * ratio; flowEd.zoom = nz;
-          scheduleFlowEdTransform();
-          return;
+          setFlowEdZoom(flowEd.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12), e.clientX, e.clientY);
         }
-        e.preventDefault();
-        flowEd.panX -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX);
-        flowEd.panY -= (e.shiftKey && !e.deltaX ? 0 : e.deltaY);
-        scheduleFlowEdTransform();
       }, { passive: false });
     }
 
-    const bEdIn = fById('btnFlowEdZoomIn'); if (bEdIn) bEdIn.onclick = () => { flowEd.zoom = Math.min(2.5, Number((flowEd.zoom * 1.18).toFixed(2))); applyFlowEdTransform(); };
-    const bEdOut = fById('btnFlowEdZoomOut'); if (bEdOut) bEdOut.onclick = () => { flowEd.zoom = Math.max(0.25, Number((flowEd.zoom / 1.18).toFixed(2))); applyFlowEdTransform(); };
+    const bEdIn = fById('btnFlowEdZoomIn'); if (bEdIn) bEdIn.onclick = () => setFlowEdZoom(flowEd.zoom * 1.18);
+    const bEdOut = fById('btnFlowEdZoomOut'); if (bEdOut) bEdOut.onclick = () => setFlowEdZoom(flowEd.zoom / 1.18);
 
     document.querySelectorAll('.flow-symbol-card').forEach(card => {
       const fType = card.dataset.flowType;
@@ -3436,7 +3440,7 @@ CLOSEFILE "report.txt"`;
       syncPanelLayout();
       flowEd.setCodeViewMode(state.mode);
       flowEd.reloadFromCode(false);
-      requestAnimationFrame(() => { refreshFlowViewport(); fitFlowEd(); });
+      requestAnimationFrame(() => fitFlowEd());
       updateFlowRestorers();
     };
     flowEd.close = function() {
@@ -4212,7 +4216,7 @@ CLOSEFILE "report.txt"`;
     else if (state.focus) { document.body.classList.add('focus-mode'); btnFocus.classList.add('active-toggle'); }
     window.addEventListener('resize', () => {
       if (isMobileView()) window.closeMobileDrawers();
-      if (flowEd.open) { refreshFlowViewport(); applyFlowEdTransform(); updateFlowRestorers(); }
+      if (flowEd.open) updateFlowRestorers();
       else if (state.inspectorsOpen && state.activeTab === 'tabFlowchart') { if (!flowState.userInteracted) fitFlowchart(); else applyFlowTransform(); }
     });
 
